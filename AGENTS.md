@@ -104,12 +104,22 @@ Key subsystems:
 - C++17, CMake 3.22.1, `c++_shared` STL.
 - Bridge library handles virtual display frame buffer, screen capture, and input injection.
 
+## Branching & Dual-Layer Release Model (`tkazusa0528/OAS-Android`)
+
+This single GitHub repository hosts two independent git histories corresponding to the cold host layer and hot script layer:
+
+| Layer | Local Workspace | Branches | Role & Rules |
+|---|---|---|---|
+| **Cold layer** (Android host + rootfs build) | `G:\OAS-OYM\OAS-Android` | `dev` (default), `main` | Daily Kotlin/NDK/rootfs work commits to `dev`. Fast-forward `main` to `dev` when publishing a verified `oas-android-latest` APK milestone. |
+| **Hot layer** (OAS Python runtime) | `G:\OAS-OYM\OnmyojiAutoScript` | `oas-dev`, `oas-runtime` | Installed apps auto-pull `oas-runtime` (`AutoUpdate: true`). Land and verify script changes or upstream cherry-picks on `oas-dev` first (`python deploy/android/hotupdate_gate.py`), then fast-forward `oas-runtime` to `oas-dev`. |
+
+When updating `rootfs/seeds/requirements-linux.txt` or `rootfs/overlays/sitecustomize.py`, copy the updated file to `G:\OAS-OYM\OnmyojiAutoScript\deploy\android\` (`requirements-linux.lock` / `sitecustomize.py`) after publishing the new APK so the hot-update gate stays in lockstep.
+
 ## CI
 
-- **`rootfs.yml`** — builds the Ubuntu rootfs per ABI (arm64-v8a, x86_64), assembles APK, and publishes the same verified signed artifacts to GitHub and CNB Releases. Runs on push to `main` and manual dispatch.
-- **`check-upstream.yml`** — polls upstream AzurPilot for changes.
-- **`publish-cnb.yml`** — manually mirrors an existing signed GitHub release to CNB without rebuilding. CNB native build and schedule entries are disabled. Setup: `doc/cnb-ci.md`.
-- x86_64 PRoot libs are fetched by `app/scripts/fetch-proot-libs.sh` (pinned Termux packages), not committed.
+- **`oas-android.yml`** (on `dev`/`main`) — manual `workflow_dispatch` workflow that builds Ubuntu 24.04 rootfs (`arm64-v8a`, `x86_64`), assembles signed APKs, and publishes to the `oas-android-latest` GitHub Release.
+- **`oas-hotupdate-gate.yml`** (on `oas-dev`/`oas-runtime`) — runs `deploy/android/hotupdate_gate.py --mode full` inside a frozen Python 3.10 + `sitecustomize.py` environment on every push/PR before changes reach live devices.
+- x86_64 PRoot libs are vendored in `app/app/src/main/prootLibs/x86_64/` and verified during CI.
 
 ## Gotchas
 
