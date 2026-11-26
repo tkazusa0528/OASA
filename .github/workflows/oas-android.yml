@@ -26,7 +26,7 @@ on:
       build_x86_64:
         description: Also build x86_64 rootfs & APK for emulators
         required: false
-        default: false
+        default: true
         type: boolean
       publish_release:
         description: Publish APK and latest.json to oas-android-latest release

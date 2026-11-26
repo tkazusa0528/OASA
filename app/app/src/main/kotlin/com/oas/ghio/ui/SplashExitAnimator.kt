@@ -81,13 +81,7 @@ object SplashExitAnimator {
 
         val size = icon.width.coerceAtLeast(icon.height)
 
-        // 基于自适应图标 720px 圆形构图的精准比例
-        val charSize = (size * 820f / 720f).toInt()
-        val charLeft = (-120f / 720f * size).toInt()
-        val charTop = (-10f / 720f * size).toInt()
-        val offset = 175f / 720f * size
-
-        // 圆形裁切舞台：确保人物进入和超出边缘时严格遵循圆弧轮廓，杜绝直角切边断头
+        // 圆形裁切舞台：展示 OAS 启动图并在退出前做轻快弹性缩放
         val stage = FrameLayout(splash.context).apply {
             clipToOutline = true
             outlineProvider = object : ViewOutlineProvider() {
@@ -97,29 +91,14 @@ object SplashExitAnimator {
             }
         }
 
-        // 底图层：包含终端窗口与 >_ 提示符
-        val backdrop = ImageView(splash.context).apply {
-            setImageResource(R.drawable.splash_icon_backdrop)
-            scaleType = ImageView.ScaleType.FIT_XY
-        }
-
-        // 人物层：原版高清 PNG，初始置于左下探头偏移行程
         val character = ImageView(splash.context).apply {
-            setImageResource(R.drawable.launcher_character)
-            scaleType = ImageView.ScaleType.FIT_XY
-            translationX = -offset
-            translationY = offset
+            setImageResource(R.drawable.splash_logo)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            scaleX = 0.85f
+            scaleY = 0.85f
         }
 
-        stage.addView(backdrop, FrameLayout.LayoutParams(size, size))
-        stage.addView(
-            character,
-            FrameLayout.LayoutParams(charSize, charSize).apply {
-                gravity = Gravity.TOP or Gravity.START
-                leftMargin = charLeft
-                topMargin = charTop
-            }
-        )
+        stage.addView(character, FrameLayout.LayoutParams(size, size))
 
         // 精确对齐系统 iconView 的屏幕坐标
         val locIcon = IntArray(2)
@@ -138,13 +117,12 @@ object SplashExitAnimator {
         container.addView(stage, params)
         icon.visibility = View.INVISIBLE
 
-        // 斜向自左下往右上弹入目标位置
         val animator = AnimatorSet().apply {
             duration = ANIMATION_DURATION_MS
             interpolator = OvershootInterpolator(OVERSHOOT_TENSION)
             playTogether(
-                ObjectAnimator.ofFloat(character, View.TRANSLATION_X, -offset, 0f),
-                ObjectAnimator.ofFloat(character, View.TRANSLATION_Y, offset, 0f),
+                ObjectAnimator.ofFloat(character, View.SCALE_X, 0.85f, 1.0f),
+                ObjectAnimator.ofFloat(character, View.SCALE_Y, 0.85f, 1.0f),
             )
         }
 

@@ -304,7 +304,7 @@ private fun AboutContent(
                 Image(
                     modifier = Modifier
 .fillMaxSize(),
-                    painter = painterResource(id = R.drawable.azurpilot_android_logo),
+                    painter = painterResource(id = R.drawable.splash_logo),
 
                     contentDescription = null,
                 )

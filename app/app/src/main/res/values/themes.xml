@@ -25,7 +25,7 @@
     -->
     <style name="Theme.OasApp.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/ic_launcher_base</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_starting</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.OasApp</item>
     </style>
 </resources>

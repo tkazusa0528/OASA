@@ -78,7 +78,7 @@ fun AboutScreenMaterial(
                         modifier = Modifier
                             .size(100.dp)
                             .clip(RoundedCornerShape(20.dp)),
-                        painter = painterResource(id = R.drawable.azurpilot_android_logo),
+                        painter = painterResource(id = R.drawable.splash_logo),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                     )
