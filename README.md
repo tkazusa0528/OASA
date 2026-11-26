@@ -1,47 +1,139 @@
-# OAS-Android 二开工程说明
+<div align="center">
 
-本仓库为 **OAS Android 一体化客户端（`com.oas.oas`）** 的完整可维护二开源码工程，与同级目录的 `OnmyojiAutoScript`（Python 核心，`self` 分支）和 `OASX-self`（Flutter Web 控制台）配套组成完整技术栈。
+# OnmyojiAutoScript
 
-## 1. 工作区目录结构 (`g:\OAS-OYM`)
+<br>
 
-| 目录 | 作用 |
-| --- | --- |
-| `g:\OAS-OYM\OAS-Android` | **Android 宿主工程 + 容器构建脚本 + GitHub Actions 工作流**（Kotlin / Compose / C++ JNI / 内嵌无线 ADB / PRoot 守护） |
-| `g:\OAS-OYM\OnmyojiAutoScript` | **OAS Python 脚本核心**（当前在 `self` 分支，含 `module/device/method/oasaos.py`、`module/server/android_router.py`、`hot_update.py`） |
-| `g:\OAS-OYM\OASX-self` | **网页控制台前端源码**（打包产物 `oasx-web.zip` 对应容器内 `/opt/oas/module/server/web/gui`） |
+<div>
+    <img alt="python" src="https://img.shields.io/badge/python-3.10-%233776AB?logo=python">
+</div>
+<div>
+    <img alt="platform" src="https://img.shields.io/badge/platform-Windows-blueviolet">
+</div>
+<div>
+    <img alt="license" src="https://img.shields.io/github/license/runhey/OnmyojiAutoScript">
+    <img alt="GitHub repo size" src="https://img.shields.io/github/repo-size/runhey/OnmyojiAutoScript">
+    <img alt="GitHub all releases" src="https://img.shields.io/github/downloads/runhey/OnmyojiAutoScript/total">
+    <img alt="stars" src="https://img.shields.io/github/stars/runhey/OnmyojiAutoScript?style=social">
+</div>
+<br>
 
-## 2. 常用二开定位速查
+阴阳师自动化脚本 
 
-- **无线调试配对与内嵌 ADB**：`app/adb-runtime/src/main/kotlin/com/oas/adb/`（`AdbMdns.kt`、`AdbPairingClient.kt`）及 `app/app/src/main/kotlin/com/oas/ghio/privileged/`（`AdbActivationPage.kt`、`EmbeddedAdbManager.kt`）
-- **特权桥与虚拟屏截图/触控**：`app/app/src/main/kotlin/com/oas/ghio/remote/` 与 `app/app/src/main/native/`（监听 `127.0.0.1:22301` 及抽象套接字 `com.oas.ghio.frames.v1`）
-- **PRoot 容器生命周期与环境变量**：`app/app/src/main/kotlin/com/oas/ghio/proot/ProotHost.kt` 与 `rootfs/overlays/android_host.py`
-- **原生 OAS 调度控制台与任务参数编辑**：`app/app/src/main/kotlin/com/oas/ghio/oas/`（`OasApiClient.kt`、`OasConsoleRepository.kt`、`WebConsoleUpdater.kt`）与 `app/app/src/main/kotlin/com/oas/ghio/ui/oas/`
-- **默认更新/热更仓库地址**：
-  - APK / Runtime 更新源：`app/app/src/main/kotlin/com/oas/ghio/update/ReleaseUrls.kt`
-  - 容器内 Git 热更默认源：`rootfs/seeds/deploy-oas.yaml`（亦可在 App 内「设置 -> Runtime」直接修改并保存）
+一键托管
 
-## 3. 本地一键编译打包 (`build-local.ps1`)
 
-在 PowerShell 中进入 `g:\OAS-OYM\OAS-Android`：
+### [文档](https://www.onmyojiautoscript.cn/)
 
-```powershell
-# ① 快速编译宿主轻量包（仅编译 Android 壳 + JNI，跳过 400MB rootfs，约 1~2 分钟，适合改无线配对/UI/桥接）
-.\build-local.ps1 -Mode Slim -Variant debug
+#### 主仓库: [https://github.com/runhey/OnmyojiAutoScript](https://github.com/runhey/OnmyojiAutoScript)
 
-# ② 编译包含完整 rootfs 的独立安装包（自动提取/复用 .tmp\oas-artifact\arm64-v8a 缓存）
-.\build-local.ps1 -Mode Full -Variant debug
+</div>
 
-# ③ 修改了 g:\OAS-OYM\OnmyojiAutoScript 里的 Python 代码后，一键同步进 rootfs 并打出完整新 APK
-.\build-local.ps1 -Mode Full -Variant release -SyncLocalOas
+阴阳师，作为一个手游，已经进入了生命周期的晚期。从现在到关服的这段时间里，请减少花费在阴阳师上的时间，把一切都交给 OAS。
 
-# ④ 编译完成后直接通过 adb 覆盖安装到指定设备/模拟器
-.\build-local.ps1 -Mode Full -Variant debug -InstallTo 127.0.0.1:16512
-```
 
-编译产物输出至 `g:\OAS-OYM\OAS-Android\dist\`。
+## 临时仓库
 
-## 4. GitHub Actions 云端完整构建工作流
+2026.11.08 runhey 账号被 github 禁掉了。不知名原因、没有邮件通知，在申诉成功之前暂时使用当前备份仓库：
 
-仓库内置 `.github/workflows/oas-android.yml`：
-- 推送到你自己的 GitHub 仓库后，在 **Actions -> OAS for Android Build & Release -> Run workflow** 即可全自动从零构建 Ubuntu ARM64 `rootfs.tar.xz`、编译签名 `oas-android-arm64-v8a.apk` 并发布到该仓库的 `oas-android-latest` Release。
-- 若未配置自定义签名 Secret（`OAS_ANDROID_KEYSTORE_BASE64` 等），工作流会自动回退使用仓库内固定签名 `app/app/debug.keystore`，无需任何额外配置即可直接跑通发布。
+https://github.com/nearaura/OnmyojiAutoScript
+
+国内镜像仓库，一直都挺稳定的：
+
+https://gitcode.com/OnmyojiAutoScript/OnmyojiAutoScript
+
+https://gitee.com/runheng/OnmyojiAutoScript
+
+## 功能 Features
+
+- **日常任务**: 悬赏封印、小猫咪、小杂签到、金币妖怪、年兽、花合战、地鬼、封魔、御魂整理
+- **每周相关**: 真蛇、秘闻竞速、神秘商店、搜刮商店、斗技、每周小杂事
+- **阴阳寮**: 结界上卡、结界蹭卡、结界突破、寮突破、狩猎战、集体任务、道馆
+- **御魂副本**: 八岐大蛇、业原火、日轮之城、永生之海、六道之门
+- **肝帝专属**: 探索、契灵、御灵、觉醒副本、石距、百鬼夜行
+- **限时活动**: 每期爬塔、超鬼王、对弈竞猜、花车巡游、智力答题
+
+### 显著特点 
+- **全部任务**: 你能想到的没有想到的都有，一条龙给你解放双手（该画饼画饼，该挖坑挖坑）
+- **无缝衔接**: 时间管理大师，优异的任务调度系统，无缝寄养，无缝执行任务
+- **装饰可选**: 全部初始皮肤是什么鬼，这里支持你喜欢的庭院、主题等等，[详细说明](https://github.com/runhey/OnmyojiAutoScript/issues/180)
+- **百鬼夜行**: 利用AI来智能撒豆子，模型包含所有式神，[效果展示](https://www.onmyojiautoscript.cn/docs/user-manual/hyakkiyakou)
+
+## 许可证 LICENSE
+
+This project is licensed under the GNU General Public License v3.0.
+
+## 声明 Announcement
+本软件开源、免费，仅供学习交流使用。开发者团队拥有本项目的最终解释权。使用本软件产生的所有问题与本项目与开发者团队无关。
+OAS is a free open source software, if you paid for OAS from any channel, please refund.
+OAS 是一款免费开源软件，如果你在任何渠道付费购买了OAS，请退款。
+
+## 关于 Alas
+OAS 基于碧蓝航线脚本 [AzurLaneAutoScript](https://github.com/LmeSzinc/AzurLaneAutoScript) 开发，考虑到星穹铁道脚本 [StarRailCopilot](https://github.com/LmeSzinc/StarRailCopilot) 中所提及的问题，
+OAS 在其基础上进行了如下优化：
+- **调整设计架构**: 将前后端拆离出来更加灵活，方便后续的维护和扩展；优化代码架构使其减少同游戏耦合，更加通用。
+- **搭建新的GUI**: 原先的方案过于臃肿，选用 [flutter](https://flutter.cn) 搭建一个全平台的界面端，界面更加舒适简洁
+- **新的OCR库**: 跟随 [LmeSzinc](https://github.com/LmeSzinc) 的步伐， [ppocr-onnx](https://github.com/triwinds/ppocr-onnx) 更加简易使用，精度更高速度更快 
+- **新的Assets管理**: 构建了一个新的Assets管理系统，更加方便的管理游戏资源如图片，文字，点击等等
+- **配置文件 [pydantic](https://github.com/pydantic/pydantic) 化**: pydantic 可以更加优雅的管理用户配置
+
+## 相关项目 Relative Repositories
+
+- [Alas](https://github.com/LmeSzinc/AzurLaneAutoScript): 碧蓝航线的自动化脚本
+- [SRC](https://github.com/LmeSzinc/StarRailCopilot): 星铁速溶茶，崩坏：星穹铁道脚本，基于下一代Alas框架。
+- [OASX](https://github.com/runhey/OASX): 同 OAS 对接的全平台 GUI
+- [NikkeAutoScript](https://github.com/megumiss/NIKKEAutoScript): 胜利女神：NIKKE 自动日常脚本
+- [AAS](https://github.com/TheFunny/ArisuAutoSweeper): 蔚蓝档案自动化脚本
+- [MAA](https://github.com/MaaAssistantArknights/MaaAssistantArknights): 明日方舟小助手，全日常一键长草
+- [FGO-py](https://github.com/hgjazhgj/FGO-py): 全自动免配置跨平台开箱即用的Fate/Grand Order助手
+- [OAS-website](https://github.com/runhey/OnmyojiAutoScript-website): OAS 的文档网站，使用 [docusaurus](https://docusaurus.io/) 构建
+- [ppocr-onnx](https://github.com/triwinds/ppocr-onnx): OCR 库，基于 onnxruntime 和 PaddleOCR
+- [gurs](https://github.com/2833844911/gurs): 基于赛贝尔曲线模拟滑动轨迹, 引入其轨迹模拟人手滑动
+
+## 联系/加入我们 Contact/Join Us
+
+
+
+相对于其他的游戏，阴阳师玩家总体而言对脚本这类工具具有极高的排斥性。树大招风，无论你是否喜欢 OAS ，我们都希望你不在互联网上进行宣传，这保护 OAS , 也保护开发者们。
+
+为此保持较高的入群门槛: 
+#### QQ交流群: 1群465946275 2群1076565458
+- 你的QQ等级必须大于32级(🌞🌞)，注册时间超过一年，低等级账号成分复杂，还请见谅。
+- 你必须拥有一个 Github 账户来点一个 **Star** (这并不影响你入群后取消Star)，同样的要求注册时间过半年。
+- 入群验证填入你的 Github `username`(不是`name`)，无需在意问题是什么，由QQ机器人审核(机器永远的对的)。
+
+#### QQ开发群: 207613181 (有意开发本项目请加此群, 请不要胡乱加群)
+
+- 开发规划：[#354](https://github.com/runhey/OnmyojiAutoScript/issues/354)
+- OAS 继承了 Alas 的设计思路，极大简便了开发，欢迎提交 PR，挑选你感兴趣的部分进行开发即可。
+- OAS 仍在活跃中， 我们会不定期发布未来的工作在 Issues 上并标记为 `help wanted`，欢迎向 OAS 提交 PR，我们会认真阅读你的每一行代码的。
+
+## 安装 Installation 
+
+- [学会提问](https://www.onmyojiautoscript.cn/docs/user-manual/scientific-question): 最基本的要求，**必看必学必会**
+- [用户手册](https://www.onmyojiautoscript.cn/docs/user-manual/getting-started): 在线手册，不定期更新，包含所有使用说明
+- [安装教程](https://www.onmyojiautoscript.cn/docs/user-manual/installation): 保姆式安装手册,多翻翻有惊喜
+- [开发文档](https://www.onmyojiautoscript.cn/docs/development/preamble): 虽然迭代很多、年久失修，但入门开发必读，具体以源码为准
+
+## 鸣谢 Acknowledgements
+
+感谢所有参与到开发/测试中的朋友们
+
+[![Contributors](https://contributors-img.web.app/image?repo=runhey/OnmyojiAutoScript)](https://github.com/runhey/OnmyojiAutoScript/graphs/contributors)
+
+感谢所有完善文档的朋友们
+
+[![Contributors](https://contributors-img.web.app/image?repo=runhey/OnmyojiAutoScript-website)](https://github.com/runhey/OnmyojiAutoScript-website/graphs/contributors)
+
+<div align="center">
+
+## Star History
+
+[![Star History Chart](https://star-history.dera.page/svg?repos=runhey/OnmyojiAutoScript&type=Date)](https://star-history.dera.page/#runhey/OnmyojiAutoScript&Date)
+
+
+## ⚡ Visitor count
+
+![](https://profile-counter.glitch.me/runhey-OnmyojiAutoScript/count.svg)
+
+</div>
