@@ -48,14 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - abi: arm64-v8a
-            runner: ubuntu-24.04-arm
-          - abi: x86_64
-            runner: ubuntu-24.04
-            enabled: ${{ inputs.build_x86_64 }}
-        exclude:
-          - enabled: false
+        include: ${{ fromJson(inputs.build_x86_64 && '[{"abi":"arm64-v8a","runner":"ubuntu-24.04-arm"},{"abi":"x86_64","runner":"ubuntu-24.04"}]' || '[{"abi":"arm64-v8a","runner":"ubuntu-24.04-arm"}]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     steps:
