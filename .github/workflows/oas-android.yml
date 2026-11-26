@@ -6,7 +6,7 @@ on:
       oas_repo:
         description: OAS Python repository URL
         required: false
-        default: https://github.com/huiye8129/OAS-Android.git
+        default: https://github.com/tkazusa0528/OAS-Android.git
         type: string
       oas_branch:
         description: OAS branch name

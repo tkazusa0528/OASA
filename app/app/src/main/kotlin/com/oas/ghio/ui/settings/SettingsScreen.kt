@@ -1105,7 +1105,7 @@ fun AboutSettingsPage(
             add(
                 com.oas.ghio.ui.ksu.screen.about.LinkInfo(
                     stringResource(R.string.settings_about_repository),
-                    "https://github.com/huiye8129/OAS-Android",
+                    "https://github.com/tkazusa0528/OAS-Android",
                     icon = Icons.Outlined.Code,
                 )
             )
@@ -1464,7 +1464,7 @@ fun RuntimeSettingsPage(
                 }
             }
             var repoDraft by remember(hot?.repo) {
-                mutableStateOf(hot?.repo?.ifBlank { "https://github.com/huiye8129/OAS-Android" } ?: "https://github.com/huiye8129/OAS-Android")
+                mutableStateOf(hot?.repo?.ifBlank { "https://github.com/tkazusa0528/OAS-Android" } ?: "https://github.com/tkazusa0528/OAS-Android")
             }
             var branchDraft by remember(hot?.branch) {
                 mutableStateOf(hot?.branch?.ifBlank { "oas-runtime" } ?: "oas-runtime")

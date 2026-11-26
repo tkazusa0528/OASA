@@ -15,10 +15,10 @@ package com.oas.ghio.constant
  */
 object ProjectLinks {
     /** Issue 列表页：设置页「反馈 Bug」的落点 / The issue list: where the settings "report a bug" row lands. */
-    const val ISSUES = "https://github.com/huiye8129/OAS-Android/issues"
+    const val ISSUES = "https://github.com/tkazusa0528/OAS-Android/issues"
 
     /** 项目主页：设置页跳转落点 / Project home URL. */
-    const val QQ_FEEDBACK_GROUP = "https://github.com/huiye8129/OAS-Android"
+    const val QQ_FEEDBACK_GROUP = "https://github.com/tkazusa0528/OAS-Android"
 
     /** Issue #1「机型支持列表」：首启弹窗引导用户登记机型 / Issue #1, the device support list: where the first-launch dialog sends users. */
     const val ISSUE_DEVICE_SUPPORT = "$ISSUES/new"

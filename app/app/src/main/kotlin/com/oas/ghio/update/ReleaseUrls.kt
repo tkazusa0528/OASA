@@ -17,11 +17,11 @@ package com.oas.ghio.update
  * or enter a custom prefix in Settings (same ghproxy form).
  */
 internal object ReleaseUrls {
-    const val BASE = "https://github.com/huiye8129/OAS-Android/releases/download/oas-android-latest/"
+    const val BASE = "https://github.com/tkazusa0528/OAS-Android/releases/download/oas-android-latest/"
     const val INDEX = "${BASE}latest.json"
 
     /** CNB 国内源，与 GitHub 共用固定 tag 和附件名称。 / CNB source sharing GitHub's fixed tag and asset names. */
-    const val CNB_BASE = "https://github.com/huiye8129/OAS-Android/releases/download/oas-android-latest/"
+    const val CNB_BASE = "https://github.com/tkazusa0528/OAS-Android/releases/download/oas-android-latest/"
 
     /** 设置存储值：CNB 国内源。 / Settings value for the domestic CNB source. */
     const val CNB = "cnb"
