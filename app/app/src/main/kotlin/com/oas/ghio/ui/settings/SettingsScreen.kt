@@ -1464,10 +1464,10 @@ fun RuntimeSettingsPage(
                 }
             }
             var repoDraft by remember(hot?.repo) {
-                mutableStateOf(hot?.repo?.ifBlank { "https://github.com/LGG686/OnmyojiAutoScript" } ?: "https://github.com/LGG686/OnmyojiAutoScript")
+                mutableStateOf(hot?.repo?.ifBlank { "https://github.com/huiye8129/OAS-Android" } ?: "https://github.com/huiye8129/OAS-Android")
             }
             var branchDraft by remember(hot?.branch) {
-                mutableStateOf(hot?.branch?.ifBlank { "self" } ?: "self")
+                mutableStateOf(hot?.branch?.ifBlank { "oas-runtime" } ?: "oas-runtime")
             }
             OutlinedTextField(
                 value = repoDraft,
@@ -1479,7 +1479,7 @@ fun RuntimeSettingsPage(
             OutlinedTextField(
                 value = branchDraft,
                 onValueChange = { branchDraft = it },
-                labelText = "分支名称 (如 self / master)",
+                labelText = "分支名称 (如 oas-runtime / self)",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )

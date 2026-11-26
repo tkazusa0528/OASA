@@ -3,8 +3,8 @@
 # deploy.yaml 同步逻辑追加出非法缩进（2026-11-19 真机事故，Mi 10 Pro 启动不了）。
 Deploy:
   Git:
-    Repository: https://github.com/LGG686/OnmyojiAutoScript.git
-    Branch: self
+    Repository: https://github.com/huiye8129/OAS-Android.git
+    Branch: oas-runtime
     GitExecutable: /usr/bin/git
     AutoUpdate: true
     KeepLocalChanges: false
