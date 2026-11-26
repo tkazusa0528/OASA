@@ -114,9 +114,12 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('app/gradle/libs.versions.toml', 'app/gradle/wrapper/gradle-wrapper.properties', 'app/**/*.gradle.kts') }}
           restore-keys: |
             gradle-${{ runner.os }}-
-      - name: Fetch proot native libs for x86_64
+      - name: Verify bundled proot native libs for x86_64
         if: ${{ inputs.build_x86_64 }}
-        run: bash app/scripts/fetch-proot-libs.sh
+        run: |
+          for f in libproot.so libproot-loader.so libtalloc.so libandroid-shmem.so libandroid-selinux.so libpcre2-8.so libbusybox.so libbusybox_app.so; do
+            test -s "app/app/src/main/prootLibs/x86_64/$f" || { echo "Missing app/app/src/main/prootLibs/x86_64/$f" >&2; exit 1; }
+          done
       - name: Build offline device catalog
         run: python3 app/scripts/build_device_catalog.py
       - name: Prepare signing keystore (falls back to debug.keystore when secret is unset)

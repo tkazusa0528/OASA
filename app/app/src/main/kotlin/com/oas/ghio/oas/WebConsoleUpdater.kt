@@ -25,7 +25,7 @@ sealed interface WebConsoleUpdateState {
 }
 
 /**
- * 从 OASX-self 滚动 Release 下载最新 oasx-web.zip 并原子替换容器内 /opt/oas/module/server/web/gui。
+ * 从自有 Release（oasx-web-latest）下载最新 oasx-web.zip 并原子替换容器内 /opt/oas/module/server/web/gui。
  */
 class WebConsoleUpdater(
     private val app: Application,
@@ -111,6 +111,6 @@ class WebConsoleUpdater(
 
     companion object {
         const val OASX_WEB_URL =
-            "https://github.com/LGG686/OASX-self/releases/download/oasx-web-latest/oasx-web.zip"
+            "https://github.com/tkazusa0528/OAS-Android/releases/download/oasx-web-latest/oasx-web.zip"
     }
 }
