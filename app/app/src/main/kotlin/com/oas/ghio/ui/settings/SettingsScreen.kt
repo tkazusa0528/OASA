@@ -1105,7 +1105,7 @@ fun AboutSettingsPage(
             add(
                 com.oas.ghio.ui.ksu.screen.about.LinkInfo(
                     stringResource(R.string.settings_about_repository),
-                    "https://github.com/wess09/AzurPilot-for-Android",
+                    "https://github.com/huiye8129/OAS-Android",
                     icon = Icons.Outlined.Code,
                 )
             )
