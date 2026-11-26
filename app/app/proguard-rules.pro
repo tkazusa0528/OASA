@@ -61,10 +61,3 @@
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
-
-# OCR JNI 先解包 ModelWrapper，再调用 C API；句柄字段和 LiteRT 钉版一起维护。
--keep class com.google.ai.edge.litert.JniHandle { *; }
-# 错误和缓冲区描述由 LiteRT JNI 按字面类名构造；错误分支同样必须保留。
--keep class com.google.ai.edge.litert.** { *; }
--keep class com.oas.ghio.ocr.OcrNative { *; }
--keep class com.oas.ghio.ocr.OcrHiaiNative { *; }

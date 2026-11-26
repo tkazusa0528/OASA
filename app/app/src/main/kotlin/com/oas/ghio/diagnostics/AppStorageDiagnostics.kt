@@ -65,8 +65,6 @@ internal object AppStorageDiagnostics {
                         scope == "files" && relative.startsWith("rootfs.previous/") -> "runtime_rollback"
                         scope == "files" && relative.startsWith("rootfs.tmp/") -> "runtime_staging"
                         scope == "files" && relative.endsWith(".tar.xz") -> "runtime_downloads"
-                        scope == "no_backup" && relative.startsWith("ocr-models/") -> "ocr_model_cache"
-                        scope == "no_backup" && relative.startsWith("ocr-npu/") -> "ocr_driver_cache"
                         else -> scope
                     }
                     try {

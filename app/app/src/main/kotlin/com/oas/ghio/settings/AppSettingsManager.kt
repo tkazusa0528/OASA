@@ -93,12 +93,6 @@ class AppSettingsManager(private val context: Context) : AppSettingsGateway {
         }
     }
 
-    private val _ocrHardwareAccelerationEnabled = MutableStateFlow(true)
-
-    /** OCR 硬件加速开关，默认开启。 / OCR hardware acceleration flag, enabled by default. */
-    val ocrHardwareAccelerationEnabled: StateFlow<Boolean> =
-        _ocrHardwareAccelerationEnabled.asStateFlow()
-
     private val _virtualDisplayRefreshRate = MutableStateFlow(0f)
 
     /**
@@ -235,8 +229,6 @@ class AppSettingsManager(private val context: Context) : AppSettingsGateway {
         scope.launch {
             settings.collect { s ->
                 _appearance.value = s
-                _ocrHardwareAccelerationEnabled.value =
-                    s.ocrHardwareAccelerationEnabled.toBooleanStrictOrNull() ?: true
                 _virtualDisplayRefreshRate.value =
                     s.virtualDisplayRefreshRate.toFloatOrNull()?.takeIf {
                         it.isFinite() && it >= 0f
@@ -301,12 +293,6 @@ class AppSettingsManager(private val context: Context) : AppSettingsGateway {
     suspend fun setStartupBackend(backend: RemoteBackend) =
         with(AppSettingsSchema) {
             context.dataStore.edit { it[startupBackend] = backend.name }
-        }
-
-    /** 保存 OCR 硬件加速开关。 / Persists the OCR hardware acceleration flag. */
-    suspend fun setOcrHardwareAccelerationEnabled(enabled: Boolean): Unit =
-        with(AppSettingsSchema) {
-            context.dataStore.edit { it[ocrHardwareAccelerationEnabled] = enabled.toString() }
         }
 
     /**

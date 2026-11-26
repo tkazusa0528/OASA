@@ -138,7 +138,6 @@ enum class SettingsSection(val route: AppRoute, val titleRes: Int, val descRes: 
     ),
     Widget(AppRoute.Widget, R.string.settings_cat_widget, R.string.settings_cat_widget_desc),
     Runtime(AppRoute.Runtime, R.string.settings_cat_runtime, R.string.settings_cat_runtime_desc),
-    Ocr(AppRoute.Ocr, R.string.ocr_title, R.string.ocr_description),
     DeviceReport(
         AppRoute.DeviceReport,
         R.string.device_report_title,
@@ -158,7 +157,6 @@ enum class SettingsSection(val route: AppRoute, val titleRes: Int, val descRes: 
             Advanced -> Icons.Outlined.Security
             Widget -> Icons.Outlined.Widgets
             Runtime -> Icons.Outlined.Terminal
-            Ocr -> Icons.Outlined.DocumentScanner
             DeviceReport -> Icons.Outlined.PermDeviceInformation
             About -> Icons.Outlined.Info
         }

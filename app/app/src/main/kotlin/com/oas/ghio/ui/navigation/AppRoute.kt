@@ -53,9 +53,6 @@ sealed interface AppRoute : NavKey {
     /** 无需本机运行时的远程配对页。 / Remote pairing without a local Runtime. */
     @Serializable data object RemoteAccess : AppRoute
 
-    /** OCR 设置。 / OCR settings. */
-    @Serializable data object Ocr : AppRoute
-
     /** 关于页面。 / About page. */
     @Serializable data object About : AppRoute
 

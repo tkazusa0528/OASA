@@ -101,7 +101,6 @@ import com.oas.ghio.ui.settings.DisplaySettingsPage
 import com.oas.ghio.ui.settings.KeepAliveSettingsPage
 import com.oas.ghio.ui.settings.LicenseDetailPage
 import com.oas.ghio.ui.settings.LogsSettingsPage
-import com.oas.ghio.ui.settings.OcrSettingsPage
 import com.oas.ghio.ui.settings.OpenSourceLicensesPage
 import com.oas.ghio.ui.settings.RuntimeSettingsPage
 import com.oas.ghio.ui.settings.SettingsScreen
@@ -874,9 +873,6 @@ fun AppRoot(
                                 onConnected = { goToPage(TopDestination.AzurPilot.ordinal) },
                                 onLocalSelected = { goToPage(TopDestination.Hangar.ordinal) },
                             )
-                        }
-                        entry<AppRoute.Ocr>(swipeDismiss = swipeDismiss) {
-                            OcrSettingsPage(onBack = { navigator.pop() })
                         }
                         entry<AppRoute.About>(swipeDismiss = swipeDismiss) {
                             AboutSettingsPage(

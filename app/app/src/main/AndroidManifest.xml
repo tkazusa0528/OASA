@@ -73,25 +73,6 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
-        <!-- LiteRT 已声明新款 RPC 和 NeuroPilot 库；旧款 DSP 的可选 RPC 库还需补充声明。 -->
-        <uses-native-library android:name="libadsprpc.so" android:required="false" />
-        <!-- NeuroPilot 的初始化会查询 APU 配置；Android 12+ 必须声明公开的工具库。 -->
-        <uses-native-library android:name="libapuwareutils_v2.mtk.so" android:required="false" />
-        <uses-native-library android:name="libapuwareutils.mtk.so" android:required="false" />
-        <!-- SDK 还会动态加载执行和编译目标库；漏声明会在创建 MDLA 设备时 abort。 -->
-        <uses-native-library android:name="libapuwareapusys_v2.mtk.so" android:required="false" />
-        <uses-native-library android:name="libapuwarexrp.mtk.so" android:required="false" />
-        <uses-native-library android:name="libapuwarexrp_v2.mtk.so" android:required="false" />
-        <uses-native-library android:name="libapuwarehmp.mtk.so" android:required="false" />
-        <uses-native-library android:name="libcmdl_ndk.mtk.so" android:required="false" />
-        <uses-native-library android:name="libcmdl_ndk.mtk.vndk.so" android:required="false" />
-        <uses-native-library android:name="libnir_neon_driver_ndk.mtk.so" android:required="false" />
-        <uses-native-library android:name="libnir_neon_driver_ndk.mtk.vndk.so" android:required="false" />
-
-        <!-- 厂商原生代码独立运行，信号退出不会连带关闭 UI、PRoot 和特权桥。 -->
-        <service android:name=".ocr.OcrWorkerService"
-            android:exported="false" android:process=":ocr" />
-
         <!-- ADB 通过系统 DUMP 权限调用固定诊断命令；call 内还会再次校验 Binder 调用者。 -->
         <provider
             android:name=".diagnostics.AdbDebugProvider"
@@ -99,13 +80,6 @@
             android:exported="true"
             android:permission="android.permission.DUMP"
             android:grantUriPermissions="false" />
-
-        <!-- HiAI 客户端按系统版本加载服务库；Android 12+ 需要声明公开的非 NDK 库。 -->
-        <uses-native-library android:name="libai_client.so" android:required="false" />
-        <uses-native-library android:name="libhiai_foundation.huawei.so" android:required="false" />
-        <uses-native-library android:name="libai_fmk_hcl_model_runtime.so" android:required="false" />
-        <uses-native-library android:name="libai_om_event_manager.so" android:required="false" />
-        <uses-native-library android:name="libhiai_om.so" android:required="false" />
 
         <!--
           允许支持该能力的系统在范围内调整窗口尺寸，界面随窗口尺寸更新。

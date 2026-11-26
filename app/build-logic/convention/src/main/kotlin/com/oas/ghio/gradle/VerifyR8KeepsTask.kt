@@ -31,11 +31,6 @@ internal val R8_CRITICAL_CLASSES = setOf(
     "com.oas.ghio.remote.RemoteServiceImpl",
     "com.oas.ghio.root.RootServiceStarter",
     "com.oas.ghio.root.RootUserService",
-    "com.oas.ghio.ocr.OcrNative",
-    "com.oas.ghio.ocr.OcrHiaiNative",
-    "com.google.ai.edge.litert.JniHandle",
-    "com.google.ai.edge.litert.LiteRtException",
-    "com.google.ai.edge.litert.TensorBufferRequirements",
 )
 
 /**
@@ -110,19 +105,6 @@ abstract class VerifyR8KeepsTask : DefaultTask() {
                 else -> "$name was renamed to $mapped"
             }
         }.toMutableList()
-        // OCR JNI 读取这个字段；仅保留类名还不足以保证原生句柄可访问。
-        val handleClass = "com.google.ai.edge.litert.JniHandle"
-        val handleStart = lines.indexOf("$handleClass -> $handleClass:")
-        val handleEnd = if (handleStart < 0) -1 else lines.subList(handleStart + 1, lines.size)
-            .indexOfFirst { line -> !line.startsWith(" ") && line.endsWith(":") }
-            .let { index -> if (index < 0) lines.size else handleStart + 1 + index }
-        val handleRenamed = handleStart >= 0 && lines.subList(handleStart, handleEnd).any {
-            val line = it.trim()
-            line.startsWith("long handle -> ") && line != "long handle -> handle"
-        }
-        if (handleStart < 0 || handleRenamed || !seeds.readLines().contains("$handleClass: long handle")) {
-            broken += "$handleClass.handle was removed or renamed"
-        }
         criticalNoArgConstructors.get().forEach { name ->
             val constructor = "    0:3:void <init>():"
             val classStart = lines.indexOf("$name -> $name:")

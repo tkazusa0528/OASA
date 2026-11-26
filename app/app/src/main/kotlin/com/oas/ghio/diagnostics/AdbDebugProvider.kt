@@ -8,10 +8,8 @@ import android.net.Uri
 import android.os.Bundle
 import com.oas.ghio.AppDispatchers
 import com.oas.ghio.BuildConfig
-import com.oas.ghio.ocr.OcrServer
 import com.oas.ghio.proot.ProotHost
 import com.oas.ghio.proot.ProotPhase
-import com.oas.ghio.proot.AzurPilotRunController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -29,13 +27,13 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * 为 ADB 提供固定的 OCR 和运行时诊断命令，沿用 App 的真实调用链。
+ * 为 ADB 提供固定的运行时诊断命令，沿用 App 的真实调用链。
  *
  * 仅持有系统 DUMP 权限的 Binder 调用者可访问；不接受任意代码、文件路径或 API 口令。
  * call 在 Binder 线程等待 IO 工作完成，不阻塞主线程。长命令串行，结果原子保存到
  * externalFiles/debug/adb/latest.json，冷启动主进程时不打开 Activity。
  *
- * Provides fixed ADB OCR and runtime diagnostics through the app's production call paths.
+ * Provides fixed ADB runtime diagnostics through the app's production call paths.
  * Only Binder callers holding system DUMP permission can access commands; accepts no arbitrary
  * code, paths, or API tokens. Calls wait on Binder threads for IO work without blocking main.
  * Long commands serialize and atomically save externalFiles/debug/adb/latest.json. Cold startup
@@ -43,12 +41,9 @@ import java.util.zip.ZipOutputStream
  */
 class AdbDebugProvider : ContentProvider() {
     private val commandLock = Semaphore(1)
-    private val methods = listOf("help", "debug-last", "debug-export", "ocr-status", "ocr-test",
-        "ocr-test-all", "ocr-test-cpu", "ocr-test-mixed", "ocr-test-gpu-softmax", "ocr-hardware-acceleration",
-        "ocr-ap-test", "ocr-ap-config-test", "runtime-status", "runtime-start", "storage-status")
-    private val server: OcrServer get() = GlobalContext.get().get()
+    private val methods = listOf("help", "debug-last", "debug-export",
+        "runtime-status", "runtime-start", "storage-status")
     private val host: ProotHost get() = GlobalContext.get().get()
-    private val controller: AzurPilotRunController get() = GlobalContext.get().get()
     private val directory: File get() = File(requireNotNull(context).getExternalFilesDir("debug")
         ?: error("External debug storage unavailable"), "adb").also {
         check(it.isDirectory || it.mkdirs()) { "Could not create debug directory" }
@@ -69,8 +64,6 @@ class AdbDebugProvider : ContentProvider() {
             "help" -> buildJsonObject {
                 put("ok", true)
                 put("methods", JsonArray(methods.map(::JsonPrimitive)))
-                put("model_argument", "ONNX SHA-256 from ocr-status")
-                put("hardware_acceleration_argument", "on / off; persists the app setting")
             }
             "debug-last" -> runCatching {
                 val file = File(directory, "latest.json")
@@ -107,44 +100,13 @@ class AdbDebugProvider : ContentProvider() {
         return try {
             require(method in methods) { "Unknown debug command; use help" }
             require(extras == null || extras.isEmpty) { "Debug commands do not accept extras" }
-            require(method in listOf("ocr-test", "ocr-test-cpu", "ocr-test-mixed", "ocr-test-gpu-softmax", "ocr-ap-test",
-                "ocr-hardware-acceleration") || arg == null) { "Unexpected argument" }
+            require(arg == null) { "Unexpected argument" }
             save(report("running"))
-            if (method.startsWith("ocr-") || method.startsWith("runtime-")) {
+            if (method.startsWith("runtime-")) {
                 // 冷启动时 Binder 已可达而 Application.onCreate 仍在主线程执行；排队后再取 DI。
                 withTimeout(10_000) { withContext(Dispatchers.Main) { GlobalContext.get() } }
             }
             val result: JsonElement = when (method) {
-                "ocr-status" -> server.status()
-                "ocr-hardware-acceleration" -> server.setHardwareAcceleration(when (arg) {
-                    "on" -> true
-                    "off" -> false
-                    else -> error("Hardware acceleration argument must be on or off")
-                })
-                "ocr-test" -> server.test(modelHash(arg))
-                "ocr-test-cpu" -> server.testCpu(modelHash(arg))
-                "ocr-test-gpu-softmax" -> server.testGpuSoftmax(modelHash(arg))
-                "ocr-test-mixed" -> server.testMixed(modelHash(arg))
-                "ocr-test-all" -> {
-                    val candidates = server.status().getValue("model_status").jsonArray
-                        .map { it.jsonObject }.filter { it["testable"]?.jsonPrimitive?.booleanOrNull == true }
-                    val results = mutableListOf<JsonElement>()
-                    for (candidate in candidates) {
-                        results += server.test(candidate.getValue("model_sha256").jsonPrimitive.content)
-                        save(report("running", JsonArray(results)))
-                    }
-                    JsonArray(results)
-                }
-                "ocr-ap-test" -> host.testOcrIntegration(modelHash(arg))
-                "ocr-ap-config-test" -> {
-                    val state = controller.state.value
-                    val result = host.testConfiguredOcr(state.runningConfig ?: state.selectedConfig)
-                    buildJsonObject {
-                        result.forEach { (key, value) -> put(key, value) }
-                        put("running_config", state.runningConfig?.let(::JsonPrimitive) ?: JsonNull)
-                        put("game_process_alive", state.runnerAlive)
-                    }
-                }
                 "runtime-status" -> runtimeStatus()
                 "storage-status" -> AppStorageDiagnostics.measure(requireNotNull(context))
                 "runtime-start" -> {
@@ -169,10 +131,6 @@ class AdbDebugProvider : ContentProvider() {
         }
     }
 
-    private fun modelHash(arg: String?): String = requireNotNull(arg) { "Model SHA-256 required" }.also {
-        require(Regex("[a-f0-9]{64}").matches(it)) { "Invalid model SHA-256" }
-    }
-
     private fun runtimeStatus() = buildJsonObject {
         put("phase", host.state.value.phase.name)
         put("detail", host.state.value.detail.take(500))
@@ -191,21 +149,9 @@ class AdbDebugProvider : ContentProvider() {
     }
 
     private fun exportLogs(): JsonObject {
-        val target = File(directory, "ocr-debug.zip")
-        val temporary = File(directory, "ocr-debug.tmp")
-        val ocr = File(directory.parentFile, "ocr")
+        val target = File(directory, "adb-debug.zip")
+        val temporary = File(directory, "adb-debug.tmp")
         ZipOutputStream(temporary.outputStream()).use { zip ->
-            // 仅导出不含口令和输入张量的 OCR 阶段与原生快照，不收集用户配置。
-            val files = ocr.listFiles().orEmpty().filter {
-                it.name in listOf("stages.jsonl", "stages.previous.jsonl") ||
-                    Regex("native-[a-f0-9]{12}\\.log").matches(it.name)
-            }.sortedBy { it.name }.take(16)
-            for (file in files) {
-                require(file.isFile && file.length() <= 512 * 1024) { "Unexpected OCR log size" }
-                zip.putNextEntry(ZipEntry("ocr/${file.name}"))
-                file.inputStream().use { it.copyTo(zip) }
-                zip.closeEntry()
-            }
             for (name in listOf("latest.json", "result.json")) {
                 val file = File(directory, name)
                 if (file.isFile) {

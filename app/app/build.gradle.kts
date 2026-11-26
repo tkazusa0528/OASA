@@ -1,8 +1,3 @@
-import com.android.build.api.artifact.SingleArtifact
-import javax.xml.parsers.DocumentBuilderFactory
-import javax.xml.transform.TransformerFactory
-import javax.xml.transform.dom.DOMSource
-import javax.xml.transform.stream.StreamResult
 import java.security.MessageDigest
 import java.net.URI
 import java.util.zip.ZipFile
@@ -84,9 +79,6 @@ android {
             // proot 九件套（libproot/libproot-loader/libtalloc/busybox/shim 等，Spike A 钉版产物）；
             // 与 src/main/jniLibs/（上游框架的拉取件，gitignore）分开放，本目录是构建输入要入库
             jniLibs.srcDir("src/main/prootLibs")
-            // 厂商库由哈希钉版脚本准备，和 PRoot 可执行库分开放。
-            jniLibs.srcDir(rootDir.parentFile.resolve(".tmp/ocr-runtime/jni"))
-            assets.directories.add(rootDir.parentFile.resolve(".tmp/ocr-runtime/assets").absolutePath)
             // CI 下载的公开机型表用于离线匹配商品名，缺失时退回系统公开名称。
             assets.directories.add(rootDir.parentFile.resolve(".tmp/device-catalog").absolutePath)
         }
@@ -113,18 +105,12 @@ android {
         aidl = true
     }
 
-    packaging.jniLibs.keepDebugSymbols += listOf(
-        "**/libLiteRtCompilerPlugin_*.so", "**/libLiteRtDispatch_*.so",
-        "**/libQnn*.so", "**/libneuronusdk*.so", "**/libhiai*.so",
-    )
-
     androidResources {
         // rootfs.tar.xz 已压缩且要按字节读进度（assets.openFd 只对未压缩资产生效）
         noCompress += "zip"
         noCompress += "xz"
         // 机型目录已使用 gzip 压缩，独立扩展名阻止资产合并器自动解压。
         noCompress += "catalog"
-        // OCR 通过流解压到校验后的模型缓存，不需要 openFd；压缩不改变模型权重。
     }
 }
 
@@ -221,54 +207,10 @@ val syncDeviceReportCredentials = tasks.register<SyncDeviceReportCredentialsTask
     outputDir.set(layout.buildDirectory.dir("generated/deviceReportCredentials"))
 }
 
-/**
- * 从合并后的 Manifest 排除旧 MGVI，避免它覆盖内置 NeuroPilot SDK。
- *
- * 当前合并器未按 android:name 匹配 uses-native-library 的 remove 标记，
- * 因此通过公开 artifact API 过滤最终声明，不依赖失效的合并标记。
- *
- * Excludes legacy MGVI from the merged manifest to prevent overriding bundled NeuroPilot.
- * The current merger does not match remove markers by native-library name, so the public
- * artifact API filters the final declaration instead.
- */
-@CacheableTask
-abstract class FilterOcrManifestTask : DefaultTask() {
-    /** 完整合并声明。 / Complete merged declarations. */
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val inputManifest: RegularFileProperty
-
-    /** 打包使用的过滤后声明。 / Filtered declarations used for packaging. */
-    @get:OutputFile
-    abstract val outputManifest: RegularFileProperty
-
-    /** 只删除旧 MGVI 声明，保留其他系统库请求。 / Removes only legacy MGVI declarations. */
-    @TaskAction
-    fun filter() {
-        val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
-        val document = factory.newDocumentBuilder().parse(inputManifest.get().asFile)
-        val libraries = document.getElementsByTagName("uses-native-library")
-        for (index in libraries.length - 1 downTo 0) {
-            val library = libraries.item(index) as org.w3c.dom.Element
-            if (library.getAttributeNS("http://schemas.android.com/apk/res/android", "name") ==
-                "libneuron_adapter_mgvi.so") {
-                library.parentNode.removeChild(library)
-            }
-        }
-        val output = outputManifest.get().asFile
-        output.parentFile.mkdirs()
-        TransformerFactory.newInstance().newTransformer().transform(DOMSource(document), StreamResult(output))
-    }
-}
-
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(syncAndroidHostOverlay) { it.outputDir }
         variant.sources.assets?.addGeneratedSourceDirectory(syncDeviceReportCredentials) { it.outputDir }
-        val filterOcrManifest = tasks.register<FilterOcrManifestTask>("${variant.name}FilterOcrManifest")
-        variant.artifacts.use(filterOcrManifest)
-            .wiredWithFiles(FilterOcrManifestTask::inputManifest, FilterOcrManifestTask::outputManifest)
-            .toTransform(SingleArtifact.MERGED_MANIFEST)
     }
 }
 
@@ -302,41 +244,6 @@ if (providers.gradleProperty("azurpilot.slimApk").orNull != "true") {
         .configureEach { dependsOn(verifyBundledAzurPilotRuntime) }
 }
 
-// NPU 运行库缺失时明确拒绝打包，避免发布只带接口却无法请求加速的 APK。
-val verifyBundledOcrRuntime = tasks.register("verifyBundledOcrRuntime") {
-    val expectedVersion = libs.versions.litert.get()
-    doLast {
-        check(expectedVersion == "2.1.0rc1") {
-            "Revalidate the OCR JNI ModelWrapper adapter before upgrading LiteRT"
-        }
-        val runtime = rootDir.parentFile.resolve(".tmp/ocr-runtime")
-        val manifest = runtime.resolve("assets/ocr/runtime.json")
-        check(manifest.isFile) {
-            "Run python app/scripts/fetch_ocr_runtime.py before building an APK"
-        }
-        check(manifest.readText().contains("\"litert\": \"$expectedVersion\"")) {
-            "LiteRT core and bundled vendor plugins must use the same version"
-        }
-        check(runtime.resolve("assets/ocr/hiai-runtime.json").isFile) {
-            "HiAI runtime provenance is missing; run app/scripts/fetch_ocr_runtime.py"
-        }
-        if (providers.gradleProperty("azurpilot.releaseAbi").orNull != "x86_64") {
-            listOf("libLiteRtCompilerPlugin_Qualcomm.so", "libLiteRtDispatch_Qualcomm.so",
-                "libLiteRtCompilerPlugin_MediaTek.so", "libLiteRtDispatch_MediaTek_Vendor.so",
-                "libQnnHtp.so", "libQnnHtpPrepare.so", "libQnnSystem.so",
-                "libneuronusdk_adapter.mtk.so", "libneuronusdk_adapter.9.mtk.so",
-                "libhiai.so", "libhiai_ir.so", "libhiai_ir_build.so",
-                "libhiai_model_compatible.so", "libhiai_enhance.so").forEach {
-                check(runtime.resolve("jni/arm64-v8a/$it").isFile) { "Missing OCR library: $it" }
-            }
-        }
-    }
-}
-if (providers.gradleProperty("azurpilot.bundleVendorNpu").orNull == "true") {
-    tasks.matching { it.name.startsWith("package") || it.name.startsWith("assemble") }
-        .configureEach { dependsOn(verifyBundledOcrRuntime) }
-}
-
 dependencies {
     implementation(libs.hidden.api.bypass)
     // 项目已内置 shader 源码；squircle 的传递副本会让 R8 报重复类。
@@ -344,7 +251,6 @@ dependencies {
         exclude(group = "top.yukonga.miuix.kmp", module = "miuix-shader")
     }
     implementation(libs.material.kolor)
-    implementation(libs.litert)
     // 隐藏框架 API 的实现只在运行时的平台上存在，编译期仅需签名镜像，故 compileOnly
     compileOnly(project(":hidden-api"))
 

@@ -4,8 +4,6 @@ import android.app.Application
 import android.os.Build
 import com.oas.ghio.AppDispatchers
 import com.oas.ghio.constant.AppPaths
-import com.oas.ghio.ocr.OcrServer
-import com.oas.ghio.ocr.OcrModelProvisioner
 import com.oas.ghio.provision.RuntimeArch
 import com.oas.ghio.provision.RootfsProvisioner
 import com.oas.ghio.service.RunForegroundService
@@ -70,7 +68,6 @@ class ProotHost(
     private val scope: CoroutineScope,
     private val settings: AppSettingsManager,
     private val provisioner: RootfsProvisioner,
-    private val ocrServer: OcrServer,
 ) {
 
     private val _state = MutableStateFlow(ProotSnapshot())
@@ -233,14 +230,6 @@ class ProotHost(
             ReleaseUrls.distributionBase(settings.githubMirror.value, settings.githubMirrorCustom.value),
         )
         syncHostOverlay()
-        runCatching {
-            ocrServer.start()
-            OcrModelProvisioner.install(app, rootfsDir)
-        }.getOrElse {
-            Timber.e(it, "Host LiteRT OCR preparation failed")
-            fail("OCR: ${it.message}")
-            return@withLock
-        }
         writeRemoteAccessConfig()
         runCatching { readRuntimeConnection() }.getOrElse {
             Timber.w(it, "Runtime connection config failed")
@@ -356,8 +345,6 @@ class ProotHost(
         "OAS_ANDROID" to "1",
         "OAS_ANDROID_TOKEN" to AndroidControlAuth.get(app),
         "OAS_PRIMARY_SOCKET" to com.oas.ghio.service.PrimaryDisplayBridge.SOCKET_NAME,
-        "OAS_OCR_ADDRESS" to ocrServer.address,
-        "OAS_OCR_MODEL_SIZE" to "medium",
         "PYTHONPATH" to GUEST_INSTALL_ROOT,
         "OAS_ANDROID_DIST_BASE" to
             ReleaseUrls.distributionBase(settings.githubMirror.value, settings.githubMirrorCustom.value),
@@ -548,51 +535,6 @@ class ProotHost(
                     Timber.i("%s overlay synced from APK asset", name)
                 }
             }.onFailure { Timber.w(it, "sync %s overlay failed", name) }
-        }
-    }
-
-    /**
-     * 在已启动的 AP 环境里执行 OCR 测试；使用同一环境变量，不改用户配置。
-     *
-     * IO 线程持启动锁，避免测试文件同步和运行时重建交错；驱动编译最多等待四分钟。
-     *
-     * Tests OCR in the running AP environment with the normal injected environment, without
-     * changing user settings. Holds the start mutex on IO to avoid racing runtime replacement;
-     * allows up to four minutes for driver compilation.
-     */
-    suspend fun testOcrIntegration(hash: String): JsonObject {
-        require(Regex("[a-f0-9]{64}").matches(hash))
-        return runOcrDiagnostic(listOf("--self-test", "--model-sha256", hash))
-    }
-
-    /**
-     * 按保存的实例配置测试正常 AlOcr 入口，不覆盖用户选择，不启动游戏任务。
-     *
-     * Tests normal AlOcr with saved instance settings without overriding choices or starting tasks.
-     */
-    suspend fun testConfiguredOcr(config: String): JsonObject {
-        require(Regex("[A-Za-z0-9_-]{1,80}").matches(config))
-        return runOcrDiagnostic(listOf("--configured-test", "--config", config))
-    }
-
-    private suspend fun runOcrDiagnostic(arguments: List<String>): JsonObject = withContext(AppDispatchers.IO) {
-        startMutex.withLock {
-            check(_state.value.phase == ProotPhase.RUNNING && session?.isAlive == true) {
-                "Start AzurPilot before testing project integration"
-            }
-            syncHostOverlay()
-            val sample = File(installDir, "android_ocr_sample.png")
-            val temporary = File(installDir, "android_ocr_sample.png.tmp")
-            app.assets.open("ocr/test/sample.png").use { input ->
-                temporary.outputStream().use { input.copyTo(it) }
-            }
-            check(temporary.renameTo(sample)) { "Could not install OCR test image" }
-            val result = runGuestRaw(listOf(".venv/bin/python", "-m", "android_ocr") + arguments, 240_000L)
-            check(!result.timedOut) { "AP OCR test timed out" }
-            val marker = "ANDROID_OCR_TEST="
-            val line = result.output.lineSequence().lastOrNull { it.startsWith(marker) }
-                ?: error("AP OCR test produced no result: ${result.output.takeLast(500)}")
-            Json.parseToJsonElement(line.removePrefix(marker)).jsonObject
         }
     }
 

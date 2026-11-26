@@ -10,7 +10,6 @@ import com.oas.ghio.proot.AzurPilotPreferences
 import com.oas.ghio.proot.AzurPilotRepository
 import com.oas.ghio.proot.AzurPilotRunController
 import com.oas.ghio.proot.ProotHost
-import com.oas.ghio.ocr.OcrServer
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.qualifier.named
@@ -23,8 +22,7 @@ import org.koin.dsl.module
  * gateway, preference store, and repository.
  */
 val prootModule = module {
-    single { OcrServer(androidContext(), get()) }
-    single { ProotHost(androidApplication(), get(named<AppCoroutineScope>()), get(), get(), get()) }
+    single { ProotHost(androidApplication(), get(named<AppCoroutineScope>()), get(), get()) }
     single {
         val autoUpdater = get<com.oas.ghio.provision.RuntimeAutoUpdater>()
         AzurPilotRunController(
