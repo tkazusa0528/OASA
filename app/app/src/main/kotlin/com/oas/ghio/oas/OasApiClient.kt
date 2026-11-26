@@ -18,6 +18,9 @@ import org.json.JSONObject
 import org.json.JSONTokener
 import timber.log.Timber
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 data class OasConfigsSnapshot(
@@ -161,6 +164,9 @@ class OasApiClient(private val controlTokenProvider: () -> String = { "" }) {
         val raw = execute("GET", "/$script/tasks", mapOf("language" to language))
         val arr = JSONArray(raw)
         val map = LinkedHashMap<String, String>()
+        val isZh = language.lowercase(Locale.ROOT).startsWith("zh")
+        map["Script"] = if (isZh) "脚本设置" else "Script"
+        map["GlobalGame"] = if (isZh) "全局配置" else "Global Game"
         for (i in 0 until arr.length()) {
             val item = arr.optJSONObject(i) ?: continue
             val cmd = item.optString("command")
@@ -173,7 +179,8 @@ class OasApiClient(private val controlTokenProvider: () -> String = { "" }) {
 
     suspend fun getSchedule(script: String): OasScheduleSnapshot {
         val raw = execute("GET", "/$script/schedule")
-        val obj = JSONObject(raw)
+        val root = JSONObject(raw)
+        val obj = root.optJSONObject("schedule") ?: root
         return OasScheduleSnapshot(
             running = parseScheduledTask(obj.optJSONObject("running")),
             pending = parseScheduledList(obj.optJSONArray("pending")),
@@ -203,8 +210,7 @@ class OasApiClient(private val controlTokenProvider: () -> String = { "" }) {
     }
 
     suspend fun syncNextRun(script: String, task: String, targetDt: String = ""): Boolean {
-        val query = if (targetDt.isNotBlank()) mapOf("target_dt" to targetDt) else emptyMap()
-        val raw = execute("PUT", "/$script/$task/sync_next_run", query)
+        val raw = execute("PUT", "/$script/$task/sync_next_run", mapOf("target_dt" to targetDt))
         return raw.trim().equals("true", ignoreCase = true)
     }
 
@@ -257,25 +263,48 @@ class OasApiClient(private val controlTokenProvider: () -> String = { "" }) {
     }.flowOn(AppDispatchers.IO)
 
     suspend fun getStats(script: String): OasStatsSnapshot {
-        val raw = execute("GET", "/stats/$script")
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val raw = execute("GET", "/stats/$script", mapOf("date" to today))
         val obj = JSONObject(raw)
         val summary = obj.optJSONObject("summary") ?: obj
-        val runtimeSec = summary.optLong("runtime_seconds", summary.optLong("total_runtime_seconds", 0L))
-        val totalTasks = summary.optInt("task_count", summary.optInt("total_tasks", 0))
-        val totalBattles = summary.optInt("battle_count", summary.optInt("total_battles", 0))
-        val tasksArr = obj.optJSONArray("tasks") ?: JSONArray()
-        val taskRows = ArrayList<OasTaskStatRow>(tasksArr.length())
-        for (i in 0 until tasksArr.length()) {
-            val t = tasksArr.optJSONObject(i) ?: continue
-            val name = t.optString("task").ifEmpty { t.optString("name") }
-            if (name.isEmpty()) continue
-            taskRows.add(
-                OasTaskStatRow(
-                    task = name,
-                    runs = t.optInt("runs", t.optInt("count", 0)),
-                    battles = t.optInt("battles", t.optInt("battle_count", 0)),
+        val runtimeSec = summary.optDouble(
+            "total_runtime_seconds",
+            summary.optDouble("runtime_seconds", 0.0),
+        ).toLong()
+        val totalTasks = summary.optInt(
+            "total_task_run_count",
+            summary.optInt("task_count", summary.optInt("total_tasks", 0)),
+        )
+        val totalBattles = summary.optInt(
+            "total_battle_count",
+            summary.optInt("battle_count", summary.optInt("total_battles", 0)),
+        )
+        val taskRows = ArrayList<OasTaskStatRow>()
+        val tasksObj = obj.optJSONObject("tasks")
+        if (tasksObj != null) {
+            val keys = tasksObj.keys()
+            while (keys.hasNext()) {
+                val taskKey = keys.next()
+                val t = tasksObj.optJSONObject(taskKey) ?: continue
+                val runs = t.optInt("run_count", t.optInt("runs", 0))
+                val battles = t.optJSONObject("battle")?.optInt("count", 0)
+                    ?: t.optInt("battles", t.optInt("battle_count", 0))
+                taskRows.add(OasTaskStatRow(task = taskKey, runs = runs, battles = battles))
+            }
+        } else {
+            val tasksArr = obj.optJSONArray("tasks") ?: JSONArray()
+            for (i in 0 until tasksArr.length()) {
+                val t = tasksArr.optJSONObject(i) ?: continue
+                val name = t.optString("task").ifEmpty { t.optString("name") }
+                if (name.isEmpty()) continue
+                taskRows.add(
+                    OasTaskStatRow(
+                        task = name,
+                        runs = t.optInt("runs", t.optInt("count", 0)),
+                        battles = t.optInt("battles", t.optInt("battle_count", 0)),
+                    )
                 )
-            )
+            }
         }
         val eventsArr = obj.optJSONArray("events") ?: JSONArray()
         val eventRows = ArrayList<OasEventRow>(eventsArr.length())
@@ -285,7 +314,7 @@ class OasApiClient(private val controlTokenProvider: () -> String = { "" }) {
                 OasEventRow(
                     kind = e.optString("kind", "cooperation"),
                     time = e.optString("time", e.optString("timestamp", "")),
-                    detail = e.optString("detail", e.optString("message", "")),
+                    detail = e.optString("message").ifEmpty { e.optString("detail", "") },
                 )
             )
         }

@@ -155,7 +155,9 @@ class OasConsoleRepository(
         val cfg = _selectedConfig.value ?: return false
         val nowStr = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
         return try {
-            val ok = api.syncNextRun(cfg, task, nowStr)
+            runCatching { api.setArgValue(cfg, task, "scheduler", "enable", "boolean", "true") }
+            val synced = runCatching { api.syncNextRun(cfg, task, nowStr) }.getOrDefault(false)
+            val ok = if (synced) true else api.setArgValue(cfg, task, "scheduler", "next_run", "date_time", nowStr)
             if (ok) refresh()
             ok
         } catch (e: Exception) {
@@ -167,7 +169,15 @@ class OasConsoleRepository(
     suspend fun syncTaskNextRun(task: String, targetDt: String = ""): Boolean {
         val cfg = _selectedConfig.value ?: return false
         return try {
-            val ok = api.syncNextRun(cfg, task, targetDt)
+            val synced = runCatching { api.syncNextRun(cfg, task, targetDt) }.getOrDefault(false)
+            val ok = if (synced) {
+                true
+            } else {
+                val fallbackDt = targetDt.ifBlank {
+                    SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(System.currentTimeMillis() + 30 * 60_000L))
+                }
+                api.setArgValue(cfg, task, "scheduler", "next_run", "date_time", fallbackDt)
+            }
             if (ok) refresh()
             ok
         } catch (e: Exception) {

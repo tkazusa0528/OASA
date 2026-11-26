@@ -70,6 +70,7 @@ import com.oas.ghio.ui.azurpilot.AzurPilotDetailPage
 import com.oas.ghio.ui.oas.OasConsolePage
 import com.oas.ghio.ui.oas.OasStatsScreen
 import com.oas.ghio.ui.oas.OasTaskScreen
+import com.oas.ghio.ui.oas.OasWebGuiScreen
 import com.oas.ghio.ui.components.AppLockGate
 import com.oas.ghio.ui.components.AnimatedTransferIcon
 import com.oas.ghio.ui.components.TransferStage
@@ -923,8 +924,15 @@ fun AppRoot(
                         entry<AppRoute.OasEvents>(swipeDismiss = swipeDismiss) {
                             OasStatsScreen(onBack = navigator::pop)
                         }
+                        entry<AppRoute.OasWebGui>(swipeDismiss = null) {
+                            OasWebGuiScreen(onBack = navigator::pop)
+                        }
                         entry<AppRoute.OasTask>(swipeDismiss = swipeDismiss) { route ->
-                            OasTaskScreen(taskName = route.taskName, onBack = navigator::pop)
+                            OasTaskScreen(
+                                taskName = route.taskName,
+                                onBack = navigator::pop,
+                                onOpenWebGui = { navigator.push(AppRoute.OasWebGui) },
+                            )
                         }
                     }
                 }

@@ -94,8 +94,8 @@ fun OasConsolePage(
         title = stringResource(R.string.oas_console_title),
         modifier = modifier,
         actions = {
-            IconButton(onClick = { uriHandler.openUri("${RuntimeConnection.endpoint.httpBase}/gui/") }) {
-                AppIcon(Icons.Outlined.OpenInBrowser, contentDescription = "WebUI")
+            IconButton(onClick = { onNavigate(AppRoute.OasWebGui) }) {
+                AppIcon(Icons.Outlined.OpenInBrowser, contentDescription = "OASX WebUI")
             }
             IconButton(onClick = { onNavigate(AppRoute.OasEvents) }) {
                 AppIcon(Icons.Outlined.BarChart, contentDescription = stringResource(R.string.oas_events_title))

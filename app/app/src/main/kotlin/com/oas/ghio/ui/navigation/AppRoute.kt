@@ -126,6 +126,9 @@ sealed interface AppRoute : NavKey {
     /** OAS 今日统计与事件页。 */
     @Serializable data object OasEvents : AppRoute
 
+    /** OAS 内嵌完整网页控制台（/gui/）。 */
+    @Serializable data object OasWebGui : AppRoute
+
     /** OAS 单项任务参数配置页。 */
     @Serializable data class OasTask(val taskName: String) : AppRoute
 }

@@ -16,7 +16,7 @@ from pathlib import Path
 import yaml
 
 INSTANCE_FILE = 'config/oas.json'
-DEFAULT_PACKAGE = 'com.netease.onmyoji'
+DEFAULT_PACKAGE = 'auto'
 
 
 def existing_instances(root: Path) -> list[Path]:
