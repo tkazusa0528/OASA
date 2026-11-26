@@ -1,4 +1,4 @@
-import com.azurpilot.ghio.remoteaccess.RemoteConnections
+import com.oas.ghio.remoteaccess.RemoteConnections
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient

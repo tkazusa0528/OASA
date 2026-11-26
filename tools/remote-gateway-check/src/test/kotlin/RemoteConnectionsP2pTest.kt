@@ -1,7 +1,7 @@
-import com.azurpilot.ghio.remoteaccess.Peer2PeerConnection
-import com.azurpilot.ghio.remoteaccess.Peer2PeerConnectionFactory
-import com.azurpilot.ghio.remoteaccess.RemoteConnections
-import com.azurpilot.ghio.remoteaccess.TunnelFrame
+import com.oas.ghio.remoteaccess.Peer2PeerConnection
+import com.oas.ghio.remoteaccess.Peer2PeerConnectionFactory
+import com.oas.ghio.remoteaccess.RemoteConnections
+import com.oas.ghio.remoteaccess.TunnelFrame
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.MediaType.Companion.toMediaType

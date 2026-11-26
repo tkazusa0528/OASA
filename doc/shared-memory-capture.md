@@ -6,7 +6,7 @@
 
 默认本机 `azurpilot_android` 截图使用匿名 `SharedMemory`，不将像素写到文件或送入 TCP。
 
-1. App 创建抽象 Unix 监听端点 `com.azurpilot.ghio.frames.v1`。
+1. App 创建抽象 Unix 监听端点 `com.oas.ghio.frames.v1`。
 2. App 接受本 UID 的 Runtime 连接，设置 60 秒读写超时，通过 Binder transaction 78
    `openSharedFrameChannel` 交付已连接 FD。每个连接仅交付一次。
 3. 特权端创建独占内存区域，先保留可写映射，再将 FD 限制为只读，经 `SCM_RIGHTS`
@@ -76,7 +76,7 @@ App 的 Binder 初始化或实际游戏任务。这些测量不证明游戏渲�
 
 Default local `azurpilot_android` capture uses anonymous `SharedMemory` without pixel files or TCP.
 
-1. The app creates the abstract Unix listener `com.azurpilot.ghio.frames.v1`.
+1. The app creates the abstract Unix listener `com.oas.ghio.frames.v1`.
 2. It accepts same-UID Runtime connections, sets 60-second read/write timeouts, and hands each
    connected FD over once through Binder transaction 78, `openSharedFrameChannel`.
 3. The privileged service creates a connection-owned region, retains a writable mapping, and

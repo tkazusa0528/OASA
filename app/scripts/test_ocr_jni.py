@@ -92,7 +92,7 @@ public class CompiledModel extends JniHandle {
 """
 
 BRIDGE = """
-package com.azurpilot.ghio.ocr;
+package com.oas.ghio.ocr;
 import com.google.ai.edge.litert.Model;
 import com.google.ai.edge.litert.CompiledModel;
 public class OcrNative {
@@ -108,7 +108,7 @@ public class OcrNative {
 
 FIXTURE = """
 package test;
-import com.azurpilot.ghio.ocr.OcrNative;
+import com.oas.ghio.ocr.OcrNative;
 import com.google.ai.edge.litert.Model;
 import com.google.ai.edge.litert.CompiledModel;
 public class Fixture {
@@ -223,7 +223,7 @@ def main():
         sources = []
         for path, text in [("com/google/ai/edge/litert/Model.java", MODEL),
                            ("com/google/ai/edge/litert/CompiledModel.java", COMPILED_MODEL),
-                           ("com/azurpilot/ghio/ocr/OcrNative.java", BRIDGE),
+                           ("com/oas/ghio/ocr/OcrNative.java", BRIDGE),
                            ("test/Fixture.java", FIXTURE)]:
             source = directory / path
             source.parent.mkdir(parents=True, exist_ok=True)

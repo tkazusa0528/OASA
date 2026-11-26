@@ -14,21 +14,21 @@
 # ── 1. native upcall ──
 # bridge.cpp 里 kNativeBridgeClass / kDriverClass 是字面量，
 # bridge_input.cpp 按 "touchDown" "(IIII)Z" 这类签名取 methodID
--keep class com.azurpilot.ghio.bridge.NativeBridgeLib { *; }
--keep class com.azurpilot.ghio.bridge.DriverClass { *; }
+-keep class com.oas.ghio.bridge.NativeBridgeLib { *; }
+-keep class com.oas.ghio.bridge.DriverClass { *; }
 
 # ── 2. 特权进程的入口 ──
 # app_process --starter-class / --class 按名字加载；Shizuku 那条走 ComponentName
--keep class com.azurpilot.ghio.remote.RemoteServiceImpl { *; }
--keep class com.azurpilot.ghio.root.** { *; }
+-keep class com.oas.ghio.remote.RemoteServiceImpl { *; }
+-keep class com.oas.ghio.root.** { *; }
 # 隐藏 API 的反射壳；反射目标是 framework，但这条路只在特权进程里跑，不值得赌
--keep class com.azurpilot.ghio.third.** { *; }
+-keep class com.oas.ghio.third.** { *; }
 
 # AIDL：app 与特权进程各跑一份同样的 dex，descriptor 是字面量，
 # 但 Stub/Proxy 被裁掉过一次就再也连不上，成本低于风险
--keep class com.azurpilot.ghio.RemoteService** { *; }
--keep class com.azurpilot.ghio.IRunnerCallback** { *; }
--keep class com.azurpilot.ghio.ITouchEventCallback** { *; }
+-keep class com.oas.ghio.RemoteService** { *; }
+-keep class com.oas.ghio.IRunnerCallback** { *; }
+-keep class com.oas.ghio.ITouchEventCallback** { *; }
 
 # hidden-api 是 compileOnly，运行时由 framework 提供，包里没有
 -dontwarn android.**
@@ -37,13 +37,13 @@
 
 # ── kotlinx.serialization ──
 # 生成的 $$serializer 与 Companion.serializer() 没有静态调用点
--keepclassmembers class com.azurpilot.ghio.** {
+-keepclassmembers class com.oas.ghio.** {
     *** Companion;
 }
--keepclasseswithmembers class com.azurpilot.ghio.** {
+-keepclasseswithmembers class com.oas.ghio.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
--keep,includedescriptorclasses class com.azurpilot.ghio.**$$serializer { *; }
+-keep,includedescriptorclasses class com.oas.ghio.**$$serializer { *; }
 
 # ── Room / WorkManager ──
 # Room 2.2.5 只保留数据库实现类名；WorkManager 启动时仍会反射调用
@@ -56,7 +56,7 @@
 # ── 落盘的 enum 常量名 ──
 # AppSettings 以 name 存进 DataStore，回读走 valueOf；RunLogKind 按 name 进会话日志文件。
 # 改名不会报错，只会让 valueOf 抛异常后静默回落到默认值——用户的设置一次性全丢
--keepclassmembers enum com.azurpilot.ghio.** {
+-keepclassmembers enum com.oas.ghio.** {
     <fields>;
     public static **[] values();
     public static ** valueOf(java.lang.String);
@@ -66,5 +66,5 @@
 -keep class com.google.ai.edge.litert.JniHandle { *; }
 # 错误和缓冲区描述由 LiteRT JNI 按字面类名构造；错误分支同样必须保留。
 -keep class com.google.ai.edge.litert.** { *; }
--keep class com.azurpilot.ghio.ocr.OcrNative { *; }
--keep class com.azurpilot.ghio.ocr.OcrHiaiNative { *; }
+-keep class com.oas.ghio.ocr.OcrNative { *; }
+-keep class com.oas.ghio.ocr.OcrHiaiNative { *; }

@@ -1,4 +1,4 @@
-import com.azurpilot.ghio.remoteaccess.ParticleCode
+import com.oas.ghio.remoteaccess.ParticleCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">AzurPilot</string>
+    <string name="app_name">OAS</string>
 
     <!-- 通用 -->
     <string name="common_close">關閉</string>
@@ -19,7 +19,7 @@
 
     <!-- 首頁 -->
 
-    <!-- 設定頁；分組命名沿用上游 AzurPilotApp 系的 settings_section_* 慣例 -->
+    <!-- 設定頁；分組命名沿用上游 OASApp 系的 settings_section_* 慣例 -->
     <string name="settings_theme">主題</string>
     <string name="settings_cat_display">顯示與語言</string>
     <string name="settings_cat_display_desc">主題與語言</string>
@@ -31,8 +31,8 @@
     <string name="settings_run_mode_primary_hint">需要 Android 11 或以上版本。請在雲手機設定中將主螢幕設為 720p，並在執行時保持螢幕亮起及解鎖。</string>
     <string name="primary_android_unsupported">主螢幕模式需要 Android 11 或以上版本。</string>
     <string name="primary_resolution_required">請將主螢幕解析度設為 720p（橫向 1280×720），再試一次。</string>
-    <string name="primary_accessibility_required">請在系統設定中開啟 AzurPilot 無障礙服務。</string>
-    <string name="primary_bridge_unavailable">無法連線到主螢幕，請重新啟動 AzurPilot 後再試一次。</string>
+    <string name="primary_accessibility_required">請在系統設定中開啟 OAS 無障礙服務。</string>
+    <string name="primary_bridge_unavailable">無法連線到主螢幕，請重新啟動 OAS 後再試一次。</string>
     <string name="primary_open_accessibility">開啟無障礙設定</string>
     <string name="primary_home_ready">將在主螢幕執行碧藍航線。請讓遊戲保持在前景；可從通知欄停止執行。</string>
     <string name="primary_screen_message">遊戲在主螢幕執行，請直接在主螢幕上查看及操作。</string>
@@ -54,7 +54,7 @@
     <string name="settings_theme_dark">深色</string>
     <string name="settings_language">語言</string>
     <string name="settings_language_hint">切換語言會重新載入專案，執行期間無法切換</string>
-    <string name="settings_about_description">AzurPilot for Android 是 AzurPilot 的 Android 用戶端。它提供掛機控制、虛擬螢幕預覽、應用程式內原生介面與日誌檢視，支援 arm64-v8a 與 x86_64 裝置；App 與 Runtime 分開更新，Runtime 下載支援多鏡像與多執行緒。</string>
+    <string name="settings_about_description">OAS for Android 是 OAS 的 Android 用戶端。它提供掛機控制、虛擬螢幕預覽、應用程式內原生介面與日誌檢視，支援 arm64-v8a 與 x86_64 裝置；App 與 Runtime 分開更新，Runtime 下載支援多鏡像與多執行緒。</string>
     <string name="settings_version">版本</string>
     <string name="settings_build">建置</string>
     <string name="settings_project">專案</string>
@@ -82,7 +82,7 @@
     <string name="compat_notice_go">去提交</string>
     <string name="compat_notice_later">暫不</string>
     <string name="community_warning_title">警告</string>
-    <string name="community_warning_message">嚴禁在 AzurPilot 倉庫（wess09/AzurPilot）\n以及在非 AzurPilot for Android QQ 群內反饋或諮詢任何問題\n包括 AzurPilot QQ 群\n\n違者永久踢出相應群聊 GitHub 永久封鎖</string>
+    <string name="community_warning_message">嚴禁在 OAS 倉庫（wess09/OAS）\n以及在非 OAS for Android QQ 群內反饋或諮詢任何問題\n包括 OAS QQ 群\n\n違者永久踢出相應群聊 GitHub 永久封鎖</string>
     <string name="community_warning_confirm_read">我已閱讀並理解</string>
     <string name="community_warning_continue">繼續</string>
     <string name="settings_hot_update">熱更新</string>
@@ -106,12 +106,12 @@
     <string name="settings_auto_update_hour_dialog_title">選擇每日自動更新時間</string>
 
     <!-- 通知 -->
-    <string name="notification_channel_run">AzurPilot Runtime 守護</string>
+    <string name="notification_channel_run">OAS Runtime 守護</string>
     <string name="notification_channel_run_desc">守護虛擬螢幕與橋接服務，避免應用程式被系統回收</string>
-    <string name="notification_host_title">AzurPilot Runtime 守護中</string>
+    <string name="notification_host_title">OAS Runtime 守護中</string>
     <string name="notification_host_content_ok">虛擬螢幕 #%1$d · 橋接服務正常</string>
     <string name="notification_host_content_degraded">虛擬螢幕 #%1$d · 橋接服務無法連線</string>
-    <string name="notification_host_content_proot">內建 AzurPilot Runtime 執行中（未建立虛擬螢幕）</string>
+    <string name="notification_host_content_proot">內建 OAS Runtime 執行中（未建立虛擬螢幕）</string>
 
     <!-- 懸浮控制層 -->
     <string name="accessibility_service_description">主螢幕模式透過無障礙擷取畫面、辨識前景遊戲並模擬觸控。虛擬螢幕模式可同時按音量 + 和 − 開啟控制面板。</string>
@@ -126,7 +126,7 @@
     <string name="overlay_host_privileged">Main 行程：%1$s</string>
     <string name="overlay_host_bridge">Bridge：%1$s</string>
     <string name="overlay_host_display">Virtual Display：%1$s</string>
-    <string name="overlay_azurpilot_status">AzurPilot 排程器：%1$s</string>
+    <string name="overlay_azurpilot_status">OAS 排程器：%1$s</string>
     <string name="overlay_azurpilot_running">執行中 · pid %1$d</string>
     <string name="overlay_azurpilot_stopped">已停止</string>
     <string name="overlay_azurpilot_unreachable">Runtime 未就緒</string>
@@ -136,7 +136,7 @@
     <string name="overlay_azurpilot_start">開始</string>
     <string name="overlay_azurpilot_stop">停止掛機</string>
     <string name="overlay_azurpilot_log_empty">尚無日誌</string>
-    <string name="overlay_azurpilot_hint">高頻操作在此面板；完整設定請回應用程式內的 AzurPilot 控制台</string>
+    <string name="overlay_azurpilot_hint">高頻操作在此面板；完整設定請回應用程式內的 OAS 控制台</string>
     <string name="host_state_connected">已連線</string>
     <string name="host_state_disconnected">未連線</string>
     <string name="host_state_ok">正常</string>
@@ -163,14 +163,14 @@
 
 
     <!-- 導覽與對話框 -->
-    <string name="nav_azurpilot">AzurPilot</string>
+    <string name="nav_azurpilot">OAS</string>
     <string name="nav_settings">設定</string>
 
-    <!-- AzurPilot tab：WebUI 容器 -->
+    <!-- OAS tab：WebUI 容器 -->
     <string name="proot_phase_preparing">正在準備 Runtime…</string>
-    <string name="proot_phase_updating">正在熱更新 AzurPilot…</string>
-    <string name="proot_phase_starting">正在啟動 AzurPilot 服務…</string>
-    <string name="proot_phase_failed">AzurPilot Runtime 啟動失敗：%1$s</string>
+    <string name="proot_phase_updating">正在熱更新 OAS…</string>
+    <string name="proot_phase_starting">正在啟動 OAS 服務…</string>
+    <string name="proot_phase_failed">OAS Runtime 啟動失敗：%1$s</string>
 
     <!-- 首頁 tab：執行設定 + 控制面板 + 執行日誌 -->
     <string name="nav_hangar">首頁</string>
@@ -235,9 +235,9 @@
     <string name="app_log_clear_title">清除啟動器日誌</string>
     <string name="app_log_clear_message">僅刪除 app.log 系列滾動檔案；session.log 與當機記錄會保留。此操作無法復原。</string>
 
-    <!-- AzurPilot 日誌（rootfs/opt/azurpilot/log）：錯誤現場 + 按天日誌 -->
-    <string name="azurpilot_log_title">AzurPilot 日誌</string>
-    <string name="azurpilot_log_empty">還沒有 AzurPilot 日誌</string>
+    <!-- OAS 日誌（rootfs/opt/azurpilot/log）：錯誤現場 + 按天日誌 -->
+    <string name="azurpilot_log_title">OAS 日誌</string>
+    <string name="azurpilot_log_empty">還沒有 OAS 日誌</string>
     <string name="azurpilot_log_section_errors">錯誤記錄</string>
     <string name="azurpilot_log_section_daily">按天日誌</string>
     <string name="azurpilot_log_error_meta">%1$d 個檔案</string>
@@ -248,22 +248,22 @@
     <string name="log_tail_missing">檔案不存在或已被清理</string>
 
     <!-- 匯出 -->
-    <string name="log_export_azurpilot_title">匯出 AzurPilot 日誌</string>
+    <string name="log_export_azurpilot_title">匯出 OAS 日誌</string>
     <string name="log_export_launcher_title">匯出啟動器日誌</string>
     <string name="log_export_share">分享</string>
     <string name="log_export_save">儲存到裝置</string>
     <string name="log_export_running">正在封裝…</string>
     <string name="log_export_failed">匯出失敗：沒有可匯出的日誌</string>
     <string name="log_export_saved">已儲存為 %1$s</string>
-    <string name="log_export_subject">AzurPilot for Android 日誌</string>
+    <string name="log_export_subject">OAS for Android 日誌</string>
 
     <!-- 設定頁「日誌」分組入口 -->
     <string name="settings_log_launcher_desc">檢視啟動器執行日誌與當機記錄</string>
-    <string name="settings_log_azurpilot_desc">檢視 AzurPilot 按天日誌與錯誤現場</string>
-    <string name="settings_log_export_azurpilot_desc">封裝近 7 天的 AzurPilot 日誌與錯誤現場</string>
+    <string name="settings_log_azurpilot_desc">檢視 OAS 按天日誌與錯誤現場</string>
+    <string name="settings_log_export_azurpilot_desc">封裝近 7 天的 OAS 日誌與錯誤現場</string>
     <string name="settings_log_export_launcher_desc">封裝啟動器全部日誌與裝置屬性</string>
     <string name="settings_auto_clean_logs">自動清理日誌</string>
-    <string name="settings_auto_clean_logs_desc">冷啟動時自動刪除 7 天前的 AzurPilot 日誌，並截斷過期的工作階段日誌</string>
+    <string name="settings_auto_clean_logs_desc">冷啟動時自動刪除 7 天前的 OAS 日誌，並截斷過期的工作階段日誌</string>
     <string name="dialog_disable_auto_clean_title">關閉自動清理</string>
     <string name="dialog_disable_auto_clean_message">關閉後過期日誌將不再自動清理，長期使用可能佔用大量儲存空間。</string>
 
@@ -295,7 +295,7 @@
     <string name="provision_subtitle">在本機執行需要安裝約 1GB 的 Runtime：完整版解壓縮內建套件，輕量版從所選下載來源取得，只需一次。</string>
     <string name="provision_back_home">返回首頁</string>
     <string name="home_runtime_title">尚未安裝本機 Runtime</string>
-    <string name="home_runtime_description">在本機執行前，請先下載 Runtime。連線遠端 AzurPilot 可點選右上角綁定，無需下載。</string>
+    <string name="home_runtime_description">在本機執行前，請先下載 Runtime。連線遠端 OAS 可點選右上角綁定，無需下載。</string>
     <string name="home_runtime_download">下載 Runtime</string>
     <string name="remote_pair_bind">綁定</string>
     <string name="provision_checking">正在檢查 Runtime…</string>
@@ -311,7 +311,7 @@
     <string name="provision_source_cnb">CNB 中國大陸來源（推薦）</string>
     <string name="provision_source_custom">自訂</string>
     <string name="provision_source_desc">可從內建鏡像中選擇，或在設定裡填自訂前綴；切換後會立即重新下載</string>
-    <string name="app_update_title">AzurPilot for Android 有新版本</string>
+    <string name="app_update_title">OAS for Android 有新版本</string>
     <string name="app_update_message">App 版本 %1$s 已就緒，安裝後會保留 App 資料與已安裝的 Runtime。</string>
     <string name="app_update_downloading">正在下載安裝套件…</string>
     <string name="app_update_verifying">正在驗證安裝套件…</string>
@@ -322,7 +322,7 @@
     <string name="gateway_startup_auto">啟動後自動開始掛機</string>
     <string name="gateway_overview_empty">暫無排程任務</string>
     <string name="gateway_overview_next">下一個任務：%1$s · %2$s（共 %3$d 個）</string>
-    <string name="settings_runtime_commit">AzurPilot 提交</string>
+    <string name="settings_runtime_commit">OAS 提交</string>
     <string name="settings_runtime_unknown">未知</string>
     <string name="settings_runtime_installed">已安裝版本</string>
     <string name="settings_runtime_latest">Latest 版本</string>
@@ -362,7 +362,7 @@
     <string name="settings_remote_state_unreachable">Runtime 未就緒</string>
     <string name="settings_info_copy">複製</string>
     <string name="settings_info_copied">已複製到剪貼簿</string>
-    <!-- AzurPilot 原生界面（原 WebUI 的功能面） -->
+    <!-- OAS 原生界面（原 WebUI 的功能面） -->
     <string name="ap_section_overview">總覽</string>
     <string name="ap_section_config">設定</string>
     <string name="ap_section_logs">日誌</string>
@@ -374,7 +374,7 @@
     <string name="ap_refresh">重新整理</string>
     <string name="ap_run_now">立即執行</string>
     <string name="ap_waiting_data">正在讀取…</string>
-    <string name="ap_connecting">正在連線 AzurPilot…</string>
+    <string name="ap_connecting">正在連線 OAS…</string>
     <string name="ap_runtime_idle">執行環境未啟動</string>
     <string name="ap_open_in_browser">在瀏覽器開啟</string>
     <string name="ap_status_running">執行中</string>
@@ -411,7 +411,7 @@
     <string name="ap_instances_delete">刪除</string>
     <string name="ap_instances_delete_title">刪除實例 %1$s？</string>
     <string name="ap_instances_delete_message">設定會移到 config/backup 備份目錄，可之後手動還原。</string>
-    <string name="ap_instances_empty_hint">新增一個實例後才能執行 AzurPilot</string>
+    <string name="ap_instances_empty_hint">新增一個實例後才能執行 OAS</string>
     <string name="ap_overview_scheduler">排程器</string>
     <string name="ap_overview_counts">執行 %1$d · 待執行 %2$d · 等待 %3$d</string>
     <string name="ap_overview_revision">設定版本</string>
@@ -545,7 +545,7 @@
     <string name="ap_config_run_tool">執行工具</string>
     <string name="ap_startup_title">啟動</string>
     <string name="ap_startup_autorun">啟動時自動執行</string>
-    <string name="ap_startup_autorun_help">啟用後，AzurPilot 啟動時自動執行目前實例。</string>
+    <string name="ap_startup_autorun_help">啟用後，OAS 啟動時自動執行目前實例。</string>
     <string name="ap_startup_remember">啟動時記憶執行</string>
     <string name="ap_startup_remember_help">啟用後，結束時若實例正在執行則下次啟動自動執行，已停止則保持停止。</string>
     <string name="ap_tool_logs">執行日誌</string>
@@ -599,9 +599,9 @@
     <string name="settings_keepalive_status_need_accessibility">無障礙未開啟</string>
 
     <!-- 桌面小組件 -->
-    <string name="widget_control_name">AzurPilot 控制面板</string>
+    <string name="widget_control_name">OAS 控制面板</string>
     <string name="widget_control_description">在桌面查看運行狀態、當前任務並快速啟停</string>
-    <string name="widget_quick_name">AzurPilot 快捷開關</string>
+    <string name="widget_quick_name">OAS 快捷開關</string>
     <string name="widget_quick_description">緊湊桌面開關，隨時一鍵啟動或停止自動化任務</string>
     <string name="widget_action_start">啟動</string>
     <string name="widget_action_stop">停止</string>
@@ -717,7 +717,7 @@
     <string name="ocr_refresh">重新整理狀態</string>
     <string name="ocr_test_model">測試模型</string>
     <string name="ocr_test_hint">使用內建數字圖片比較模型輸出和耗時，再檢查 AP 的辨識呼叫。測試可能需要幾分鐘。</string>
-    <string name="ocr_start_ap_hint">先啟動 AzurPilot，再執行測試，才能驗證 AP 呼叫。未啟動時僅測試內建模型。</string>
+    <string name="ocr_start_ap_hint">先啟動 OAS，再執行測試，才能驗證 AP 呼叫。未啟動時僅測試內建模型。</string>
     <string name="ocr_test">執行測試</string>
     <string name="ocr_testing">正在測試…</string>
     <string name="ocr_model_test_passed">模型測試通過</string>
@@ -819,12 +819,12 @@
     <string name="home_wait_button">請稍候</string>
     <string name="home_tasks_title">最近任務</string>
     <string name="home_tasks_collapse">收起</string>
-    <string name="home_needs_binding_title">尚未選擇 AzurPilot</string>
-    <string name="home_needs_binding_description">點選右上角綁定，選擇已綁定裝置或新增 AzurPilot。</string>
-    <string name="home_remote_offline_title">AzurPilot 未連線</string>
-    <string name="home_remote_offline_description">正在嘗試重新連線，請確認 AzurPilot 已啟動並連上網路。</string>
+    <string name="home_needs_binding_title">尚未選擇 OAS</string>
+    <string name="home_needs_binding_description">點選右上角綁定，選擇已綁定裝置或新增 OAS。</string>
+    <string name="home_remote_offline_title">OAS 未連線</string>
+    <string name="home_remote_offline_description">正在嘗試重新連線，請確認 OAS 已啟動並連上網路。</string>
     <string name="home_remote_connecting_description">正在建立遠端連線，自動選擇直連或 P2P 通道，請稍候。</string>
-    <string name="home_remote_no_instance_description">請在 AzurPilot 中建立或選擇設定後再啟動。</string>
+    <string name="home_remote_no_instance_description">請在 OAS 中建立或選擇設定後再啟動。</string>
     <string name="home_runtime_start_description">下載 Runtime 後，即可在本機啟動任務。</string>
     <string name="home_task_schedule">%1$s · %2$s</string>
     <string name="home_tasks_view_all">查看全部</string>
@@ -843,7 +843,7 @@
     <string name="home_needs_install_title">需要安裝 Shizuku</string>
     <string name="home_needs_install_description">請先安裝並啟動 Shizuku，才能控制裝置。</string>
     <string name="home_needs_auth_title">還需要授權</string>
-    <string name="home_needs_auth_description">請允許 AzurPilot 控制裝置，然後即可繼續。</string>
+    <string name="home_needs_auth_description">請允許 OAS 控制裝置，然後即可繼續。</string>
     <string name="home_needs_connection_title">裝置控制尚未連線</string>
     <string name="home_needs_connection_description">可能已完成授權，但裝置控制尚未連線。</string>
     <string name="home_open_shizuku">啟用內建 Shizuku</string>
@@ -933,7 +933,7 @@
     <string name="oobe_progress_format">第 %1$d 步，共 %2$d 步</string>
     <string name="settings_reopen_oobe">首次啟動向導</string>
     <string name="settings_reopen_oobe_summary">重新檢視新手教程與初始化配置嚮導</string>
-    <string name="oobe_welcome_title">歡迎使用\nAzurPilot</string>
+    <string name="oobe_welcome_title">歡迎使用\nOAS</string>
     <string name="oobe_welcome_subtitle">先完成幾項簡單設定。</string>
     <string name="oobe_welcome_features_title">基本功能</string>
     <string name="oobe_welcome_feature_local">本機執行：工作與設定儲存在本機。</string>
@@ -1039,4 +1039,113 @@
     <string name="ap_flow_sankey">資源流向</string>
     <string name="ap_flow_stock">動用庫存</string>
     <string name="ap_flow_balance">區間結餘</string>
+
+    <!-- OAS Console & WebUI -->
+    <string name="log_export_oas_title">导出OAS日志</string>
+    <string name="nav_oas">调度</string>
+    <string name="oas_cancel">取消</string>
+    <string name="oas_category_all">全部</string>
+    <string name="oas_config_delete">删除</string>
+    <string name="oas_config_delete_message">将删除配置 %1$s，它的任务设置一并移除；正在运行的调度会先停止。</string>
+    <string name="oas_config_delete_title">删除配置</string>
+    <string name="oas_config_empty">还没有可用配置</string>
+    <string name="oas_config_label">配置</string>
+    <string name="oas_config_new">新建</string>
+    <string name="oas_config_pick">选择配置</string>
+    <string name="oas_config_refresh">刷新</string>
+    <string name="oas_config_rename">重命名</string>
+    <string name="oas_config_rename_hint">新的配置名</string>
+    <string name="oas_config_rename_title">重命名配置</string>
+    <string name="oas_config_running">运行中</string>
+    <string name="oas_config_switch">切换</string>
+    <string name="oas_connecting">正在连接 OAS…</string>
+    <string name="oas_console_title">调度</string>
+    <string name="oas_current_task">当前任务：%1$s</string>
+    <string name="oas_current_task_row">当前任务：%1$s</string>
+    <string name="oas_enabled_count">已启用 %1$d 项</string>
+    <string name="oas_error_report_export">导出错误报告</string>
+    <string name="oas_error_report_failed">错误报告导出失败</string>
+    <string name="oas_error_report_subject">OAS 错误报告</string>
+    <string name="oas_error_summary_config">配置</string>
+    <string name="oas_error_summary_task">任务</string>
+    <string name="oas_error_summary_truncated">日志已截断，无法确认最后任务</string>
+    <string name="oas_error_summary_type">错误类型</string>
+    <string name="oas_error_unknown_config">归属未确认</string>
+    <string name="oas_error_unknown_task">未知任务</string>
+    <string name="oas_error_unknown_type">未知错误</string>
+    <string name="oas_events_empty">暂无统计数据。OAS 运行后这里会显示今天的统计。</string>
+    <string name="oas_events_hint">与 OASX 统计页同源：今日运行时长、任务与战斗次数实时汇总，协作等事件列在底部。</string>
+    <string name="oas_events_title">统计</string>
+    <string name="oas_failed">操作失败：%1$s</string>
+    <string name="oas_log_autoscroll">自动滚动</string>
+    <string name="oas_log_clear">清屏</string>
+    <string name="oas_log_copy">复制全部</string>
+    <string name="oas_log_open">查看完整日志</string>
+    <string name="oas_log_saved">错误现场与历史日志</string>
+    <string name="oas_log_share">分享日志</string>
+    <string name="oas_log_share_failed">分享失败</string>
+    <string name="oas_log_title">运行日志</string>
+    <string name="oas_next_run">下次运行：%1$s</string>
+    <string name="oas_next_task">下一步：%1$s</string>
+    <string name="oas_next_task_row">下一个任务：%1$s</string>
+    <string name="oas_no_pending">没有待运行的任务</string>
+    <string name="oas_offline">OAS 无响应：%1$s</string>
+    <string name="oas_offline_reconnecting">连接中断，正在重连…</string>
+    <string name="oas_open">打开</string>
+    <string name="oas_run_now">立即执行</string>
+    <string name="oas_runner_log_empty">还没有 OAS 日志</string>
+    <string name="oas_runner_log_error_meta">%1$d 个文件</string>
+    <string name="oas_runner_log_error_meta_script">%1$s · %2$d 个文件</string>
+    <string name="oas_runner_log_section_daily">按天日志</string>
+    <string name="oas_runner_log_section_errors">错误记录</string>
+    <string name="oas_runner_log_title">OAS日志</string>
+    <string name="oas_runtime_idle">容器还没有就绪，先启动挂机</string>
+    <string name="oas_runtime_reinstall">重装容器</string>
+    <string name="oas_runtime_reinstall_busy">正在重装容器…</string>
+    <string name="oas_runtime_reinstall_hint">用安装包里内置的镜像重铺一次，配置与日志会保留。换了新安装包却没看到新容器时用这个。</string>
+    <string name="oas_save">保存</string>
+    <string name="oas_saved">已保存</string>
+    <string name="oas_scheduler_running">调度运行中</string>
+    <string name="oas_scheduler_start">启动调度</string>
+    <string name="oas_scheduler_stop">停止调度</string>
+    <string name="oas_scheduler_stopped">调度已停止</string>
+    <string name="oas_script_settings">脚本与全局设置</string>
+    <string name="oas_stats_battles">战斗次数</string>
+    <string name="oas_stats_battles_fmt">战斗 %1$d 次</string>
+    <string name="oas_stats_kind_cooperation">协作</string>
+    <string name="oas_stats_runs_fmt">%1$d 次</string>
+    <string name="oas_stats_runtime">运行时长</string>
+    <string name="oas_stats_section_events">协作事件</string>
+    <string name="oas_stats_section_tasks">任务明细</string>
+    <string name="oas_stats_tasks">任务次数</string>
+    <string name="oas_task_config">任务配置</string>
+    <string name="oas_task_config_empty">这个任务没有可编辑的参数</string>
+    <string name="oas_task_list">任务列表</string>
+    <string name="oas_task_none">暂无任务</string>
+    <string name="oas_task_row">任务：%1$s</string>
+    <string name="oas_time_picker_title">选择时间</string>
+    <string name="oas_wait_now">立即等待</string>
+    <string name="overlay_oas_crashed">会话中断：%1$s</string>
+    <string name="overlay_oas_hint">高频操作在此面板；完整配置请回应用内的 OAS 控制台</string>
+    <string name="overlay_oas_log_empty">暂无日志</string>
+    <string name="overlay_oas_preparing">准备中 · %1$s</string>
+    <string name="overlay_oas_preparing_generic">准备中…</string>
+    <string name="overlay_oas_running">运行中</string>
+    <string name="overlay_oas_session_failed">会话异常：%1$s</string>
+    <string name="overlay_oas_start">开始</string>
+    <string name="overlay_oas_status">OAS：%1$s</string>
+    <string name="overlay_oas_stop">停止</string>
+    <string name="overlay_oas_stopped">已停止</string>
+    <string name="overlay_oas_unreachable">未就绪</string>
+    <string name="overlay_oas_unresponsive">无响应（可能已退出）</string>
+    <string name="settings_log_export_oas_desc">打包近 7 天的 OAS 日志与错误现场</string>
+    <string name="settings_log_oas_desc">查看 OAS 按天日志与错误现场</string>
+    <string name="settings_oas_restart">重启 OAS</string>
+    <string name="settings_oas_restart_desc">重启 OAS 的整个 Python 进程；容器不重建，正在运行的任务会停止。改完部署配置或热更后用它生效。</string>
+    <string name="settings_web_console_update">更新网页控制台</string>
+    <string name="settings_web_console_update_desc">从 OASX 的滚动发布下载最新网页包并替换 /gui，下载十几 MB，完成后浏览器刷新即生效，无需重启。</string>
+    <string name="settings_web_console_update_done">网页控制台已更新，刷新浏览器即可</string>
+    <string name="settings_web_console_update_downloading">下载中 %1$s</string>
+    <string name="settings_web_console_update_extracting">正在替换网页目录…</string>
+    <string name="settings_web_console_update_failed">更新失败：%1$s</string>
 </resources>

@@ -5,17 +5,17 @@ java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaV
 // 直接编译生产网关和光学协议，避免 app 测试源集中既有孤立桩影响定向验证。
 sourceSets.main {
     kotlin.srcDirs("../../app/app/src/main/kotlin", "fixtures")
-    kotlin.include("com/azurpilot/ghio/proot/AzurPilotGateway.kt")
-    kotlin.include("com/azurpilot/ghio/proot/AzurPilotStatistics.kt")
-    kotlin.include("com/azurpilot/ghio/proot/AzurPilotResourceFlows.kt")
-    kotlin.include("com/azurpilot/ghio/proot/AzurPilotValues.kt")
-    kotlin.include("com/azurpilot/ghio/remoteaccess/ParticleCode.kt")
-    kotlin.include("com/azurpilot/ghio/remoteaccess/RemoteConnections.kt")
-    kotlin.include("com/azurpilot/ghio/remoteaccess/RemoteRegistryFailure.kt")
-    kotlin.include("com/azurpilot/ghio/remoteaccess/TunnelFrames.kt")
-    kotlin.include("com/azurpilot/ghio/remoteaccess/Peer2PeerConnection.kt")
-    kotlin.include("com/azurpilot/ghio/remoteaccess/Peer2PeerSignaling.kt")
-    kotlin.include("com/azurpilot/ghio/remoteaccess/LocalTunnelServer.kt")
+    kotlin.include("com/oas/ghio/proot/AzurPilotGateway.kt")
+    kotlin.include("com/oas/ghio/proot/AzurPilotStatistics.kt")
+    kotlin.include("com/oas/ghio/proot/AzurPilotResourceFlows.kt")
+    kotlin.include("com/oas/ghio/proot/AzurPilotValues.kt")
+    kotlin.include("com/oas/ghio/remoteaccess/ParticleCode.kt")
+    kotlin.include("com/oas/ghio/remoteaccess/RemoteConnections.kt")
+    kotlin.include("com/oas/ghio/remoteaccess/RemoteRegistryFailure.kt")
+    kotlin.include("com/oas/ghio/remoteaccess/TunnelFrames.kt")
+    kotlin.include("com/oas/ghio/remoteaccess/Peer2PeerConnection.kt")
+    kotlin.include("com/oas/ghio/remoteaccess/Peer2PeerSignaling.kt")
+    kotlin.include("com/oas/ghio/remoteaccess/LocalTunnelServer.kt")
     kotlin.include("**/GatewayEnvironment.kt", "**/RemoteEnvironment.kt", "**/DispatchEnvironment.kt", "**/LogEnvironment.kt")
 }
 dependencies {

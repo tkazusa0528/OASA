@@ -56,7 +56,7 @@ if (providers.gradleProperty("azurpilot.bundleEasyTier").orNull == "true") {
 }
 
 android {
-    namespace = "com.azurpilot.ghio"
+    namespace = "com.oas.ghio"
 
     sourceSets {
         named("androidTest") {
@@ -155,7 +155,7 @@ abstract class SyncAndroidHostOverlayTask : DefaultTask() {
 }
 
 val syncAndroidHostOverlay = tasks.register<SyncAndroidHostOverlayTask>("syncAndroidHostOverlay") {
-    overlayFiles.from(listOf("android_host.py", "sitecustomize.py", "android_ocr.py", "android_equipment.py", "android_device.py", "android_app_launch.py", "android_capture.py", "android_primary_display.py", "android_ntp.py", "android_update.py", "android_config_compat.py").map {
+    overlayFiles.from(listOf("android_host.py").map {
         rootDir.parentFile.resolve("rootfs/overlays/$it")
     })
     outputDir.set(layout.buildDirectory.dir("generated/androidHostOverlay"))
@@ -284,8 +284,8 @@ val verifyBundledAzurPilotRuntime = tasks.register("verifyBundledAzurPilotRuntim
             "缺少 AzurPilot rootfs.tar.xz；先运行 rootfs workflow 并复制对应架构的构建产物"
         }
         val manifestText = manifest.asFile.readText()
-        check(manifestText.contains("\"runtime\": \"azurpilot-android\"")) {
-            "缺少与 AzurPilot rootfs 配套的 BUILD_MANIFEST"
+        check(manifestText.contains("\"runtime\": \"oas-android\"")) {
+            "缺少与 OAS rootfs 配套的 BUILD_MANIFEST"
         }
         // per-arch full APK：内置的 rootfs 架构必须与收窄的 ABI 一致，装到别的架构上跑不了
         if (releaseAbi.isNotEmpty()) {
@@ -332,8 +332,10 @@ val verifyBundledOcrRuntime = tasks.register("verifyBundledOcrRuntime") {
         }
     }
 }
-tasks.matching { it.name.startsWith("package") || it.name.startsWith("assemble") }
-    .configureEach { dependsOn(verifyBundledOcrRuntime) }
+if (providers.gradleProperty("azurpilot.bundleVendorNpu").orNull == "true") {
+    tasks.matching { it.name.startsWith("package") || it.name.startsWith("assemble") }
+        .configureEach { dependsOn(verifyBundledOcrRuntime) }
+}
 
 dependencies {
     implementation(libs.hidden.api.bypass)

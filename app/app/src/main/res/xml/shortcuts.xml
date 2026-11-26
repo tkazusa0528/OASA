@@ -14,9 +14,9 @@
         android:icon="@drawable/ic_shortcut_toggle"
         android:shortcutShortLabel="@string/shortcut_toggle_short"
         android:shortcutLongLabel="@string/shortcut_toggle_long">
-        <intent android:action="com.azurpilot.ghio.action.SHORTCUT">
+        <intent android:action="com.oas.ghio.action.SHORTCUT">
             <extra
-                android:name="com.azurpilot.ghio.extra.SHORTCUT_ID"
+                android:name="com.oas.ghio.extra.SHORTCUT_ID"
                 android:value="toggle_runner" />
         </intent>
     </shortcut>
@@ -28,9 +28,9 @@
         android:icon="@drawable/ic_shortcut_screen"
         android:shortcutShortLabel="@string/shortcut_screen_short"
         android:shortcutLongLabel="@string/shortcut_screen_long">
-        <intent android:action="com.azurpilot.ghio.action.SHORTCUT">
+        <intent android:action="com.oas.ghio.action.SHORTCUT">
             <extra
-                android:name="com.azurpilot.ghio.extra.SHORTCUT_ID"
+                android:name="com.oas.ghio.extra.SHORTCUT_ID"
                 android:value="screen" />
         </intent>
     </shortcut>
@@ -42,9 +42,9 @@
         android:icon="@drawable/ic_shortcut_log"
         android:shortcutShortLabel="@string/shortcut_log_short"
         android:shortcutLongLabel="@string/shortcut_log_long">
-        <intent android:action="com.azurpilot.ghio.action.SHORTCUT">
+        <intent android:action="com.oas.ghio.action.SHORTCUT">
             <extra
-                android:name="com.azurpilot.ghio.extra.SHORTCUT_ID"
+                android:name="com.oas.ghio.extra.SHORTCUT_ID"
                 android:value="runner_log" />
         </intent>
     </shortcut>

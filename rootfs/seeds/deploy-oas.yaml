@@ -1,0 +1,13 @@
+# 嵌套格式（与 OAS 出厂模板一致）：android_host 用 yaml.safe_load 读 Deploy.Webui，
+# hot_update 的 poor_yaml_read 只认键名不认层级，两种读者都兼容。平铺格式会让 App 的
+# deploy.yaml 同步逻辑追加出非法缩进（2026-11-19 真机事故，Mi 10 Pro 启动不了）。
+Deploy:
+  Git:
+    Repository: https://github.com/LGG686/OnmyojiAutoScript.git
+    Branch: self
+    GitExecutable: /usr/bin/git
+    AutoUpdate: true
+    KeepLocalChanges: false
+  Webui:
+    WebuiHost: 127.0.0.1
+    WebuiPort: 22288

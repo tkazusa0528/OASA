@@ -7,7 +7,7 @@
 
 ### 用途
 
-默认构建不携带 PI。配置 profile 后，Gradle 从指定 PI 目录选择资源和 agent 运行时，并生成与该 profile 对应的应用身份信息。profile 的解析入口为 `app/build-logic/convention/src/main/kotlin/com/azurpilot/ghio/gradle/BuildProfile.kt`。
+默认构建不携带 PI。配置 profile 后，Gradle 从指定 PI 目录选择资源和 agent 运行时，并生成与该 profile 对应的应用身份信息。profile 的解析入口为 `app/build-logic/convention/src/main/kotlin/com/oas/ghio/gradle/BuildProfile.kt`。
 
 配置路径的优先级是：`app/local.properties` 中的 `pi.profile` 优先于环境变量 `PI_PROFILE`。两者都未设置时，构建使用不携带 PI 的默认 profile。路径相对 Gradle 根 `app/` 解析；profile 文件内部的相对路径则相对该 profile 文件所在目录解析。
 
@@ -39,7 +39,7 @@ profile 顶层必须是 YAML mapping。可用字段如下：
 | `agent.runtimes[].executable` | string | agent 可执行文件相对路径。 |
 | `agent.runtimes[].args` | string list | 启动参数。 |
 | `agent.runtimes[].env` | mapping | 启动环境变量。 |
-| `app.id` | string | 追加到基础包名 `com.azurpilot.ghio` 的合法小写包名段。 |
+| `app.id` | string | 追加到基础包名 `com.oas.ghio` 的合法小写包名段。 |
 | `app.label` | string | 启动器标签的 manifest placeholder。 |
 | `app.icon` | string | PNG、JPG、JPEG 或 WebP 位图图标。 |
 
@@ -68,7 +68,7 @@ profile 只能追加 `app.id`，不能替换基础 application ID。标签和图
 
 ### Purpose
 
-The default build ships no PI. With a profile configured, Gradle selects assets and agent runtimes from a PI directory and generates matching application identity data. The parsing entry point is `app/build-logic/convention/src/main/kotlin/com/azurpilot/ghio/gradle/BuildProfile.kt`.
+The default build ships no PI. With a profile configured, Gradle selects assets and agent runtimes from a PI directory and generates matching application identity data. The parsing entry point is `app/build-logic/convention/src/main/kotlin/com/oas/ghio/gradle/BuildProfile.kt`.
 
 For the configuration path, `pi.profile` in `app/local.properties` takes precedence over the `PI_PROFILE` environment variable. If neither is set, the build uses the no-PI default profile. Paths are relative to the Gradle root, `app/`; relative paths inside the profile are relative to the profile file itself.
 
@@ -100,7 +100,7 @@ A profile must have a YAML mapping at its top level. Available fields follow:
 | `agent.runtimes[].executable` | string | Relative agent executable path. |
 | `agent.runtimes[].args` | string list | Launch arguments. |
 | `agent.runtimes[].env` | mapping | Launch environment variables. |
-| `app.id` | string | Valid lowercase package segments appended to `com.azurpilot.ghio`. |
+| `app.id` | string | Valid lowercase package segments appended to `com.oas.ghio`. |
 | `app.label` | string | Launcher-label manifest placeholder. |
 | `app.icon` | string | PNG, JPG, JPEG, or WebP bitmap icon. |
 

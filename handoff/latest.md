@@ -53,7 +53,7 @@
 ## 已完成
 
 - 仓库地址与 App 更新地址迁至 `wess09/AzurPilot-for-Android`；本地 `origin` 已更新。
-- App 显示名为 AzurPilot，默认 applicationId、namespace 和源码根包为 `com.azurpilot.ghio`；AIDL/JNI/混淆规则同步迁移。
+- App 显示名为 AzurPilot，默认 applicationId、namespace 和源码根包为 `com.oas.ghio`；AIDL/JNI/混淆规则同步迁移。
 - 依据 AP Logo 绘制了 Android 品牌图与简化启动图标，重写 README。
 - CI 增加 `main` push 和每小时第 7 分钟触发；使用 Ubuntu ARM64 构建 rootfs，并发布到正式 Latest。签名 Secret 齐备时发布正式 APK，否则调试 APK 仅留在 Actions 构建产物。
 - 仓库清理中的历史资料删除保留；项目规则仍要求的开发账册和 roadmap 已恢复。

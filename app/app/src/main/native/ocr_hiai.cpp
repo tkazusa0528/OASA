@@ -60,7 +60,7 @@ void fail(JNIEnv* env, const char* message) {
 }  // namespace
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_com_azurpilot_ghio_ocr_OcrHiaiNative_create(
+Java_com_oas_ghio_ocr_OcrHiaiNative_create(
         JNIEnv* env, jclass, jstring modelPath, jstring libraryDirectory, jint classes) {
     try {
         if (classes <= 0 || 40LL * classes > kMaximumOutputElements) {
@@ -125,7 +125,7 @@ Java_com_azurpilot_ghio_ocr_OcrHiaiNative_create(
 }
 
 extern "C" JNIEXPORT jfloatArray JNICALL
-Java_com_azurpilot_ghio_ocr_OcrHiaiNative_run(JNIEnv* env, jclass, jlong handle, jfloatArray values) {
+Java_com_oas_ghio_ocr_OcrHiaiNative_run(JNIEnv* env, jclass, jlong handle, jfloatArray values) {
     try {
         auto* owner = reinterpret_cast<OcrSession*>(handle);
         if (owner == nullptr || values == nullptr || env->GetArrayLength(values) != kInputElements) {
@@ -155,6 +155,6 @@ Java_com_azurpilot_ghio_ocr_OcrHiaiNative_run(JNIEnv* env, jclass, jlong handle,
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_azurpilot_ghio_ocr_OcrHiaiNative_close(JNIEnv*, jclass, jlong handle) {
+Java_com_oas_ghio_ocr_OcrHiaiNative_close(JNIEnv*, jclass, jlong handle) {
     delete reinterpret_cast<OcrSession*>(handle);
 }

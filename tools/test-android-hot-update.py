@@ -114,7 +114,7 @@ def main():
     """验证工具链并保存真机回归结果。 / Verifies the toolchain and saves device regression results."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serial', required=True)
-    parser.add_argument('--package', default='com.azurpilot.ghio')
+    parser.add_argument('--package', default='com.oas.ghio')
     parser.add_argument('--adb')
     parser.add_argument('--output', type=Path, default=REPOSITORY / '.tmp/android-hot-update')
     args = parser.parse_args()

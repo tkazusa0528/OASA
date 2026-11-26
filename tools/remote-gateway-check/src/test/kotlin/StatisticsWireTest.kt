@@ -1,4 +1,4 @@
-package com.azurpilot.ghio.proot
+package com.oas.ghio.proot
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

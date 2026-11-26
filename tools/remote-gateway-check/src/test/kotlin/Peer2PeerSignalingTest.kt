@@ -1,4 +1,4 @@
-import com.azurpilot.ghio.remoteaccess.Peer2PeerSignaling
+import com.oas.ghio.remoteaccess.Peer2PeerSignaling
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient

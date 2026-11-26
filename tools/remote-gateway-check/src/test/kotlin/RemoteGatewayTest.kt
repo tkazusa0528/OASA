@@ -1,7 +1,7 @@
-import com.azurpilot.ghio.proot.AzurPilotGateway
-import com.azurpilot.ghio.proot.RuntimeConnection
-import com.azurpilot.ghio.remoteaccess.RemotePairing
-import com.azurpilot.ghio.remoteaccess.RemotePairings
+import com.oas.ghio.proot.AzurPilotGateway
+import com.oas.ghio.proot.RuntimeConnection
+import com.oas.ghio.remoteaccess.RemotePairing
+import com.oas.ghio.remoteaccess.RemotePairings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

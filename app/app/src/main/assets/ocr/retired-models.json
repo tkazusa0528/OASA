@@ -50,11 +50,6 @@
     "size": 16534192
   },
   {
-    "path": "opt/azurpilot/bin/ocr_models/azur_lane/alocr-en-us-v2.6.nvc.onnx",
-    "sha256": "35413805f63b5fb13a0060b1cf3d5fcefb2fba6b88a3e85a1e1ae236533af5f6",
-    "size": 7682786
-  },
-  {
     "path": "opt/azurpilot/bin/ocr_models/ncnn/ppocr_v6_lite.param",
     "sha256": "a0602237ffcfbf745bce35f6eb40893fe68df2cd76a9290575779b1ec52833a6",
     "size": 7803
@@ -95,18 +90,8 @@
     "size": 6508866
   },
   {
-    "path": "opt/azurpilot/bin/cnocr_models/azur_lane_jp/cnocr-v1.2.0-densenet-lite-gru-0093.params",
-    "sha256": "c391194d770166a142e2353a58a2082457de48d6523ea041a945e5d03c5d19a3",
-    "size": 3411502
-  },
-  {
     "path": "opt/azurpilot/bin/cnocr_models/tw/cnocr-v1.2.0-densenet-lite-gru-0063.params",
     "sha256": "accd092c6b9633b784f502f77b5e7c81b5a87183d53cd6240b1f6b2e25a31fbb",
     "size": 8842426
-  },
-  {
-    "path": "opt/azurpilot/bin/cnocr_models/azur_lane/cnocr-v1.2.0-densenet-lite-gru-0015.params",
-    "sha256": "4e107680e4bcb4a0577a967207733cd2c8832cfcd94af39c7be449d72937d412",
-    "size": 3411502
   }
 ]

@@ -1,0 +1,230 @@
+name: OAS for Android Build & Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      oas_repo:
+        description: OAS Python repository URL
+        required: false
+        default: https://github.com/LGG686/OnmyojiAutoScript.git
+        type: string
+      oas_branch:
+        description: OAS branch name
+        required: false
+        default: self
+        type: string
+      oas_ref:
+        description: Optional pinned OAS commit SHA (blank uses head of oas_branch)
+        required: false
+        default: ""
+        type: string
+      reuse_rootfs_run_id:
+        description: Reuse rootfs artifact from a previous workflow run ID (skip rootfs build)
+        required: false
+        default: ""
+        type: string
+      build_x86_64:
+        description: Also build x86_64 rootfs & APK for emulators
+        required: false
+        default: false
+        type: boolean
+      publish_release:
+        description: Publish APK and latest.json to oas-android-latest release
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: oas-android-build
+  cancel-in-progress: false
+
+jobs:
+  rootfs:
+    if: ${{ inputs.reuse_rootfs_run_id == '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: arm64-v8a
+            runner: ubuntu-24.04-arm
+          - abi: x86_64
+            runner: ubuntu-24.04
+            enabled: ${{ inputs.build_x86_64 }}
+        exclude:
+          - enabled: false
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .tmp/oas-build/ubuntu-base-*.tar.gz
+            .tmp/oas-build/uv-cache
+          key: oas-rootfs-${{ runner.os }}-${{ runner.arch }}-${{ inputs.oas_branch }}
+          restore-keys: |
+            oas-rootfs-${{ runner.os }}-${{ runner.arch }}-
+      - name: Build OAS rootfs (${{ matrix.abi }})
+        env:
+          OAS_REPO: ${{ inputs.oas_repo }}
+          OAS_BRANCH: ${{ inputs.oas_branch }}
+          OAS_REF: ${{ inputs.oas_ref }}
+          OAS_ABI: ${{ matrix.abi }}
+        run: bash rootfs/build/build-oas.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rootfs-${{ matrix.abi }}
+          path: |
+            dist/rootfs.tar.xz
+            dist/BUILD_MANIFEST
+          retention-days: 14
+
+  apk:
+    needs: [rootfs]
+    if: ${{ always() && (needs.rootfs.result == 'success' || inputs.reuse_rootfs_run_id != '') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs:
+      version_code: ${{ steps.meta.outputs.version_code }}
+      version_name: ${{ steps.meta.outputs.version_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: rootfs-arm64-v8a
+          path: .tmp/oas-artifact/arm64-v8a
+          run-id: ${{ inputs.reuse_rootfs_run_id || github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - if: ${{ inputs.build_x86_64 }}
+        uses: actions/download-artifact@v4
+        with:
+          name: rootfs-x86_64
+          path: .tmp/oas-artifact/x86_64
+          run-id: ${{ inputs.reuse_rootfs_run_id || github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache@v4
+        with:
+          path: .tmp/gradle-home
+          key: gradle-${{ runner.os }}-${{ hashFiles('app/gradle/libs.versions.toml', 'app/gradle/wrapper/gradle-wrapper.properties', 'app/**/*.gradle.kts') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+      - name: Fetch proot native libs for x86_64
+        if: ${{ inputs.build_x86_64 }}
+        run: bash app/scripts/fetch-proot-libs.sh
+      - name: Build offline device catalog
+        run: python3 app/scripts/build_device_catalog.py
+      - name: Prepare signing keystore (falls back to debug.keystore when secret is unset)
+        id: sign
+        env:
+          KEYSTORE_B64: ${{ secrets.OAS_ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.OAS_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS_IN: ${{ secrets.OAS_ANDROID_KEY_ALIAS }}
+          KEY_PASS_IN: ${{ secrets.OAS_ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p .tmp/signing
+          if [[ -n "$KEYSTORE_B64" && -n "$KS_PASS" && -n "$KEY_ALIAS_IN" && -n "$KEY_PASS_IN" ]]; then
+            printf '%s' "$KEYSTORE_B64" | python3 -c 'import base64,sys; sys.stdout.buffer.write(base64.b64decode(sys.stdin.read()))' > .tmp/signing/release.jks
+            echo "keystore_path=$GITHUB_WORKSPACE/.tmp/signing/release.jks" >> "$GITHUB_OUTPUT"
+            echo "keystore_password=$KS_PASS" >> "$GITHUB_OUTPUT"
+            echo "key_alias=$KEY_ALIAS_IN" >> "$GITHUB_OUTPUT"
+            echo "key_password=$KEY_PASS_IN" >> "$GITHUB_OUTPUT"
+          else
+            echo "No custom release keystore configured; signing release APK with app/app/debug.keystore"
+            echo "keystore_path=$GITHUB_WORKSPACE/app/app/debug.keystore" >> "$GITHUB_OUTPUT"
+            echo "keystore_password=android" >> "$GITHUB_OUTPUT"
+            echo "key_alias=androiddebugkey" >> "$GITHUB_OUTPUT"
+            echo "key_password=android" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build OAS Android APK
+        id: meta
+        env:
+          GRADLE_USER_HOME: ${{ github.workspace }}/.tmp/gradle-home
+          KEYSTORE_PATH: ${{ steps.sign.outputs.keystore_path }}
+          KEYSTORE_PASSWORD: ${{ steps.sign.outputs.keystore_password }}
+          KEY_ALIAS: ${{ steps.sign.outputs.key_alias }}
+          KEY_PASSWORD: ${{ steps.sign.outputs.key_password }}
+        run: |
+          set -euo pipefail
+          cd app
+          chmod +x gradlew
+          mkdir -p ../dist app/src/main/assets/rootfs
+          gradle_args=(--console=plain --stacktrace --no-build-cache "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g" "-Pkotlin.daemon.jvmargs=-Xmx3g")
+
+          abis=(arm64-v8a)
+          if [[ "${{ inputs.build_x86_64 }}" == "true" ]]; then
+            abis+=(x86_64)
+          fi
+
+          for abi in "${abis[@]}"; do
+            cp "../.tmp/oas-artifact/$abi/rootfs.tar.xz" app/src/main/assets/rootfs/rootfs.tar.xz
+            cp "../.tmp/oas-artifact/$abi/BUILD_MANIFEST" app/src/main/assets/rootfs/BUILD_MANIFEST
+            ./gradlew :app:assembleRelease -Pazurpilot.releaseAbi="$abi" "${gradle_args[@]}"
+            cp app/build/outputs/apk/release/*.apk "../dist/oas-android-$abi.apk"
+            rm -f app/src/main/assets/rootfs/rootfs.tar.xz app/src/main/assets/rootfs/BUILD_MANIFEST
+          done
+
+          meta="app/build/outputs/apk/release/output-metadata.json"
+          code="$(jq -r '.elements[0].versionCode' "$meta")"
+          name="$(jq -r '.elements[0].versionName' "$meta")"
+          echo "version_code=$code" >> "$GITHUB_OUTPUT"
+          echo "version_name=$name" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oas-android-apks
+          path: dist/*.apk
+          retention-days: 14
+
+  publish:
+    needs: [apk]
+    if: ${{ inputs.publish_release && needs.apk.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: oas-android-apks
+          path: dist
+      - name: Generate latest.json and publish to oas-android-latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION_CODE: ${{ needs.apk.outputs.version_code }}
+          VERSION_NAME: ${{ needs.apk.outputs.version_name }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          repo = os.environ['GITHUB_REPOSITORY']
+          tag = 'oas-android-latest'
+          update_apks = {}
+          for apk in sorted(pathlib.Path('dist').glob('oas-android-*.apk')):
+              abi = apk.stem.removeprefix('oas-android-')
+              sha = hashlib.sha256(apk.read_bytes()).hexdigest()
+              update_apks[abi] = {
+                  'url': f'https://github.com/{repo}/releases/download/{tag}/{apk.name}',
+                  'sha256': sha,
+                  'size': apk.stat().st_size,
+              }
+          manifest = {
+              'versionCode': int(os.environ['VERSION_CODE']),
+              'versionName': os.environ['VERSION_NAME'],
+              'updateApks': update_apks,
+          }
+          pathlib.Path('dist/latest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+          PY
+          gh release view oas-android-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create oas-android-latest --repo "$GITHUB_REPOSITORY" \
+              --title "OAS Android" \
+              --notes "本 tag 由构建工作流覆盖更新，始终指向最新构建。"
+          gh release upload oas-android-latest dist/latest.json dist/oas-android-*.apk --clobber --repo "$GITHUB_REPOSITORY"

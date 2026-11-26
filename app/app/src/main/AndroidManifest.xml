@@ -50,7 +50,7 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
-        android:name=".AzurPilotApp"
+        android:name=".OasApp"
         android:allowBackup="true"
         android:enableOnBackInvokedCallback="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -60,7 +60,7 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="${appRoundIcon}"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AzurPilotApp"
+        android:theme="@style/Theme.OasApp"
         android:localeConfig="@xml/locales_config"
         tools:targetApi="33">
 
@@ -127,9 +127,9 @@
             android:exported="false"
             android:launchMode="singleTask"
             android:taskAffinity=""
-            android:theme="@style/Theme.AzurPilotApp.ScreenSaver" />
+            android:theme="@style/Theme.OasApp.ScreenSaver" />
 
-        <!-- 只有启动 Activity 挂启动主题；application 那层保持 Theme.AzurPilotApp，
+        <!-- 只有启动 Activity 挂启动主题；application 那层保持 Theme.OasApp，
              否则别的窗口也会顶着首屏底色起来 -->
         <activity
             android:name=".MainActivity"
@@ -138,7 +138,7 @@
             android:label="${appLabel}"
             android:launchMode="singleTop"
             android:resizeableActivity="true"
-            android:theme="@style/Theme.AzurPilotApp.Starting"
+            android:theme="@style/Theme.OasApp.Starting"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -150,7 +150,7 @@
               写死包名会指错目标，按 action 匹配则包名怎么变都能命中
             -->
             <intent-filter>
-                <action android:name="com.azurpilot.ghio.action.SHORTCUT" />
+                <action android:name="com.oas.ghio.action.SHORTCUT" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <!-- 静态快捷方式清单：长按桌面图标时由桌面读取 -->
@@ -279,8 +279,8 @@
             android:name=".widget.AzurPilotWidgetActionReceiver"
             android:exported="false">
             <intent-filter>
-                <action android:name="com.azurpilot.ghio.action.WIDGET_TOGGLE_RUNNER" />
-                <action android:name="com.azurpilot.ghio.action.WIDGET_REFRESH" />
+                <action android:name="com.oas.ghio.action.WIDGET_TOGGLE_RUNNER" />
+                <action android:name="com.oas.ghio.action.WIDGET_REFRESH" />
             </intent-filter>
         </receiver>
 

@@ -1,2 +1,2 @@
 # JNI 按固定类名注册配对方法。
--keep class com.azurpilot.adb.PairingContext { *; }
+-keep class com.oas.adb.PairingContext { *; }

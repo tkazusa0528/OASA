@@ -51,7 +51,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AzurPilotApp"
+rootProject.name = "OasAndroidApp"
 include(":app")
 include(":download-core")
 include(":adb-runtime")

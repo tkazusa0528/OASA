@@ -280,13 +280,13 @@
       "tomlAlias": "kotlinx-collections-immutable"
     },
     {
-      "id": "azurpilot",
-      "name": "AzurPilot",
-      "group": "com.azurpilot",
-      "artifact": "azurpilot",
+      "id": "oas",
+      "name": "Oas",
+      "group": "com.oas",
+      "artifact": "oas",
       "version": "main",
       "licenseId": "GPL-3.0",
-      "url": "https://github.com/wess09/AzurPilot",
+      "url": "https://github.com/wess09/Oas",
       "description": "Azur Lane automation tool (upstream core runtime)",
       "category": "core",
       "isCore": true
@@ -383,7 +383,7 @@
       "version": "main",
       "licenseId": "AGPL-3.0",
       "url": "https://github.com/Shinarin/ALAS-AOS",
-      "description": "Android host architecture base for AzurPilot",
+      "description": "Android host architecture base for Oas",
       "category": "core",
       "isCore": true
     },

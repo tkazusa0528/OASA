@@ -162,8 +162,8 @@ static JNINativeMethod gMethods[] = {
 // These are slash-separated JNI binary class names, not Kotlin source paths. R8 must retain both
 // classes. kNativeBridgeClass method names and descriptors must match gMethods, while kDriverClass
 // callback descriptors must match the lookups in InitInputBridge().
-static constexpr char kNativeBridgeClass[] = "com/azurpilot/ghio/bridge/NativeBridgeLib";
-static constexpr char kDriverClass[] = "com/azurpilot/ghio/bridge/DriverClass";
+static constexpr char kNativeBridgeClass[] = "com/oas/ghio/bridge/NativeBridgeLib";
+static constexpr char kDriverClass[] = "com/oas/ghio/bridge/DriverClass";
 
 // 注册 Kotlin native 方法并解析 DriverClass 上行回调目标。
 //

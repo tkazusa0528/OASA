@@ -100,7 +100,7 @@ Tunnel 换址后重连与活动凭据撤销。当前相机验收应使用包含�
 不应启用 `freshRemoteEntry=true`。当前新安装验收需经过协议、跳过运行权限、完成引导，再从
 主页打开绑定，同时断言全过程不自动安装或启动本机 Runtime。
 
-其他测试类为 `com.azurpilot.ghio.remoteaccess.RemoteAccessInstrumentedTest`。先确认测试设备
+其他测试类为 `com.oas.ghio.remoteaccess.RemoteAccessInstrumentedTest`。先确认测试设备
 `sys.boot_completed=1` 且外部存储已挂载；通过 instrumentation 参数 `pairingCode` 执行原生
 配对用例，`scanSecret` 执行相机用例，`runtimeHosting=true` 执行内置 Runtime 提供远程入口的用例。
 `reconnect=true` / `revoke=true` 启用宿主协调的断连和撤销验收；阶段写入测试实例的私有

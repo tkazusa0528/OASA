@@ -9,7 +9,7 @@
 
 主屏模式使用独立的[无障碍设备桥](primary-display.md)，不经过本文的特权桥。
 
-桥服务实现位于 `app/app/src/main/kotlin/com/azurpilot/ghio/remote/internal/BridgeServer.kt`，只监听 `127.0.0.1:22301`。它不是公网服务：不要把端口转发、监听地址变更或认证方案视为兼容的小改动。特权进程拥有屏幕捕获、输入注入和 shell 执行能力，任何新端点都必须先审查最小权限、参数约束、超时与输出上限。
+桥服务实现位于 `app/app/src/main/kotlin/com/oas/ghio/remote/internal/BridgeServer.kt`，只监听 `127.0.0.1:22301`。它不是公网服务：不要把端口转发、监听地址变更或认证方案视为兼容的小改动。特权进程拥有屏幕捕获、输入注入和 shell 执行能力，任何新端点都必须先审查最小权限、参数约束、超时与输出上限。
 
 协议兼容性由当前服务实现和本文件共同定义。不存在可作为规范依据的历史 m0 脚本，也不得宣称与未固定的上游补丁逐字节兼容。
 
@@ -40,7 +40,7 @@
 ### 共享内存截图 v1
 
 `ping` 的 `capabilities.sharedMemoryScreencap` 表示特权端支持共享内存，
-`sharedFrameSocket` 为抽象 Unix 地址 `com.azurpilot.ghio.frames.v1`。
+`sharedFrameSocket` 为抽象 Unix 地址 `com.oas.ghio.frames.v1`。
 App 接受本 UID 的连接后，以固定 Binder transaction 78 (`openSharedFrameChannel`)
 交付已连接 FD；特权进程无需执行跨 SELinux 域的 connect/listen/accept/setopt。
 socket 超时由 App 在交付前设置为 60 秒。旧 TCP `screencap` 保持不变。
@@ -88,7 +88,7 @@ Android 装备码适配由 `rootfs/overlays/android_equipment.py` 在 AP 模块�
 
 Primary-screen mode uses a separate [accessibility bridge](primary-display.md) and does not use the privileged bridge documented here.
 
-The bridge implementation is `app/app/src/main/kotlin/com/azurpilot/ghio/remote/internal/BridgeServer.kt` and listens only on `127.0.0.1:22301`. It is not a public network service. Treat port forwarding, bind-address changes, and authentication changes as compatibility-sensitive work. The privileged process can capture screens, inject input, and execute shell commands, so every new endpoint requires a least-privilege review of parameters, timeouts, and output caps.
+The bridge implementation is `app/app/src/main/kotlin/com/oas/ghio/remote/internal/BridgeServer.kt` and listens only on `127.0.0.1:22301`. It is not a public network service. Treat port forwarding, bind-address changes, and authentication changes as compatibility-sensitive work. The privileged process can capture screens, inject input, and execute shell commands, so every new endpoint requires a least-privilege review of parameters, timeouts, and output caps.
 
 The current service implementation and this document define compatibility. No historical m0 script is a normative source, and the project must not claim byte-for-byte compatibility with an unpinned upstream patch.
 
@@ -119,7 +119,7 @@ An unknown or missing `method` returns `ok=false`. Type errors in request fields
 ### Shared-memory capture v1
 
 `ping` exposes privileged-side support through `capabilities.sharedMemoryScreencap` and the
-abstract Unix address `com.azurpilot.ghio.frames.v1` through `sharedFrameSocket`.
+abstract Unix address `com.oas.ghio.frames.v1` through `sharedFrameSocket`.
 The app accepts same-UID connections and hands connected FDs to the privileged service through
 fixed Binder transaction 78 (`openSharedFrameChannel`). The privileged process does not perform
 cross-domain connect/listen/accept/setopt; the app sets the socket timeout to 60 seconds before

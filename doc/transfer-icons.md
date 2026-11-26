@@ -41,13 +41,13 @@ license text. Lottie uses Apache-2.0. Both are registered in the app's license a
 
 ## 真机预览 / Device preview
 
-调试 APK 注册 `com.azurpilot.ghio.debug.TransferIconPreviewActivity`，以 48、24、20 dp 展示全部
+调试 APK 注册 `com.oas.ghio.debug.TransferIconPreviewActivity`，以 48、24、20 dp 展示全部
 图标，使用应用当前主题，不触发真实下载或部署。发行 APK 不包含这个入口。
 
-Debug APKs register `com.azurpilot.ghio.debug.TransferIconPreviewActivity` to display all icons at
+Debug APKs register `com.oas.ghio.debug.TransferIconPreviewActivity` to display all icons at
 48, 24, and 20 dp in the current app theme without initiating downloads or deployment.
 Release APKs do not include this entry point.
 
 ```shell
-adb shell am start -n com.azurpilot.ghio/.debug.TransferIconPreviewActivity
+adb shell am start -n com.oas.ghio/.debug.TransferIconPreviewActivity
 ```

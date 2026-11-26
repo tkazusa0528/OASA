@@ -228,7 +228,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
             {"nativeDestroy",     "(J)V",    (void *) PairingContext_Destroy},
     };
 
-    auto clazz = env->FindClass("com/azurpilot/adb/PairingContext");
+    auto clazz = env->FindClass("com/oas/adb/PairingContext");
     if (clazz == nullptr || env->RegisterNatives(clazz, methods_PairingContext,
             sizeof(methods_PairingContext) / sizeof(JNINativeMethod)) != 0) return JNI_ERR;
 

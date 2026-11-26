@@ -9,7 +9,7 @@
       "author": "AzurPilot Maintainer"
     },
     {
-      "content": "优先覆盖当前有效源码与运行链：app/app/src/main/kotlin/com/azurpilot/ghio、app/app/src/main/native、app/hidden-api、app/annotation-api、app/ksp-processor、app/build-logic、rootfs、.github/workflows/rootfs.yml、README.md、development.md。devlog.md、debug.md、handoff/、docs/roadmap-v3.md 可作为背景和维护资料，但不要把历史方案、已删除模块或旧端口误写为当前架构。",
+      "content": "优先覆盖当前有效源码与运行链：app/app/src/main/kotlin/com/oas/ghio、app/app/src/main/native、app/hidden-api、app/annotation-api、app/ksp-processor、app/build-logic、rootfs、.github/workflows/rootfs.yml、README.md、development.md。devlog.md、debug.md、handoff/、docs/roadmap-v3.md 可作为背景和维护资料，但不要把历史方案、已删除模块或旧端口误写为当前架构。",
       "author": "AzurPilot Maintainer"
     },
     {
@@ -48,7 +48,7 @@
       "parent": "系统架构与运行链路（Architecture & Runtime Flow）",
       "page_notes": [
         {
-          "content": "重点覆盖 com/azurpilot/ghio/di、service、domain、config、constant，而不是只列类名；说明各层职责和依赖方向。"
+          "content": "重点覆盖 com/oas/ghio/di、service、domain、config、constant，而不是只列类名；说明各层职责和依赖方向。"
         }
       ]
     },

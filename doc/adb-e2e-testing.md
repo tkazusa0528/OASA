@@ -11,7 +11,7 @@
 - 设备已开启 USB 调试并授权；`adb devices` 能看到设备。
 - CI 已发布包含目标提交的 `*-update.apk`。
 - 本手册的日志路径基于外部存储：
-  `/sdcard/Android/data/com.azurpilot.ghio/files/log/`。
+  `/sdcard/Android/data/com.oas.ghio/files/log/`。
 
 ### 1. 安装
 
@@ -21,11 +21,11 @@ adb install -r -d AzurPilot-Android-<ver>-update.apk
 
 - `-r` 覆盖安装保留数据；`-d` 允许版本码回落（CI 递增号可能低于本地
   时间戳版本号的构建，遇 `INSTALL_FAILED_VERSION_DOWNGRADE` 时必需）。
-- 安装后确认：`adb shell dumpsys package com.azurpilot.ghio | grep versionName`。
+- 安装后确认：`adb shell dumpsys package com.oas.ghio | grep versionName`。
 
 ### 2. Runtime 更新
 
-1. 启动应用：`adb shell monkey -p com.azurpilot.ghio -c android.intent.category.LAUNCHER 1`。
+1. 启动应用：`adb shell monkey -p com.oas.ghio -c android.intent.category.LAUNCHER 1`。
 2. 已装 Runtime 落后于发布时，启动即弹「发现 Runtime 更新」。
 3. 用 `uiautomator dump` 定位「立即更新」按钮并 `input tap`
    （`立即更新` 为 zh-CN 设备上的按钮文案，其他语言以对应译名为准）：
@@ -80,7 +80,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:25548/android/status  
 - A device with USB debugging authorized and visible in `adb devices`.
 - A CI-published `*-update.apk` containing the commit under test.
 - Log paths in this guide live on external storage:
-  `/sdcard/Android/data/com.azurpilot.ghio/files/log/`.
+  `/sdcard/Android/data/com.oas.ghio/files/log/`.
 
 ### 1. Install
 
@@ -91,12 +91,12 @@ adb install -r -d AzurPilot-Android-<ver>-update.apk
 - `-r` keeps app data; `-d` allows a version downgrade (CI-incremented
   version codes can be lower than local timestamp-based builds; required when
   you hit `INSTALL_FAILED_VERSION_DOWNGRADE`).
-- Verify: `adb shell dumpsys package com.azurpilot.ghio | grep versionName`.
+- Verify: `adb shell dumpsys package com.oas.ghio | grep versionName`.
 
 ### 2. Runtime update
 
 1. Launch the app:
-   `adb shell monkey -p com.azurpilot.ghio -c android.intent.category.LAUNCHER 1`.
+   `adb shell monkey -p com.oas.ghio -c android.intent.category.LAUNCHER 1`.
 2. When the installed Runtime trails the release, the app shows the
    "Runtime update available" dialog on startup.
 3. Locate the update button with `uiautomator dump` and tap it (the grep

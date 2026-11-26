@@ -18,7 +18,7 @@ spec.loader.exec_module(adapter)
 
 WINDOWS = '''
   Display: mDisplayId=0 stacks=7
-    mCurrentFocus=Window{host u0 com.azurpilot.ghio/.MainActivity}
+    mCurrentFocus=Window{host u0 com.oas.ghio/.MainActivity}
     displayId=0
   Display: mDisplayId=7 stacks=1
     mCurrentFocus=Window{game u0 com.bilibili.azurlane/com.manjuu.azurlane.MainActivity}
@@ -26,7 +26,7 @@ WINDOWS = '''
 '''
 ACTIVITIES = '''
 Display #0 (activities from top to bottom):
-  mResumedActivity: ActivityRecord{host u0 com.azurpilot.ghio/.MainActivity t10}
+  mResumedActivity: ActivityRecord{host u0 com.oas.ghio/.MainActivity t10}
 Display #7 (activities from top to bottom):
   mResumedActivity: ActivityRecord{game u0 com.bilibili.azurlane/com.manjuu.azurlane.MainActivity t11}
 '''
@@ -62,7 +62,7 @@ class DisplayParserTest(unittest.TestCase):
         output = '''Display: mDisplayId=7
   mCurrentFocus=null
 Display UNKNOWN
-  mCurrentFocus=Window{host u0 com.azurpilot.ghio/.MainActivity}
+  mCurrentFocus=Window{host u0 com.oas.ghio/.MainActivity}
 '''
         self.assertEqual(adapter.focused_package(output, 7), '')
 

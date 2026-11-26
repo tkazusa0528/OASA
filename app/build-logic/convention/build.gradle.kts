@@ -4,7 +4,7 @@ plugins {
     `kotlin-dsl`
 }
 
-group = "com.azurpilot.ghio.buildlogic"
+group = "com.oas.ghio.buildlogic"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -32,19 +32,19 @@ gradlePlugin {
     plugins {
         register("androidApplication") {
             id = "azurpilot.android.application"
-            implementationClass = "com.azurpilot.ghio.gradle.AndroidApplicationConventionPlugin"
+            implementationClass = "com.oas.ghio.gradle.AndroidApplicationConventionPlugin"
         }
         register("androidLibrary") {
             id = "azurpilot.android.library"
-            implementationClass = "com.azurpilot.ghio.gradle.AndroidLibraryConventionPlugin"
+            implementationClass = "com.oas.ghio.gradle.AndroidLibraryConventionPlugin"
         }
         register("androidCompose") {
             id = "azurpilot.android.compose"
-            implementationClass = "com.azurpilot.ghio.gradle.AndroidComposeConventionPlugin"
+            implementationClass = "com.oas.ghio.gradle.AndroidComposeConventionPlugin"
         }
         register("kotlinJvm") {
             id = "azurpilot.kotlin.jvm"
-            implementationClass = "com.azurpilot.ghio.gradle.KotlinJvmConventionPlugin"
+            implementationClass = "com.oas.ghio.gradle.KotlinJvmConventionPlugin"
         }
     }
 }

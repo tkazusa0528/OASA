@@ -54,7 +54,7 @@ def main():
     parser.add_argument("model", nargs="?", help="Model alias / ONNX SHA-256, or on / off for the acceleration setting")
     parser.add_argument("--serial", help="ADB device serial")
     parser.add_argument("--adb", help="Path to adb executable")
-    parser.add_argument("--package", default="com.azurpilot.ghio")
+    parser.add_argument("--package", default="com.oas.ghio")
     parser.add_argument("--output", type=Path, help="Save JSON locally")
     parser.add_argument("--pull-logs", type=Path, help="Export and pull OCR debug ZIP")
     args = parser.parse_args()

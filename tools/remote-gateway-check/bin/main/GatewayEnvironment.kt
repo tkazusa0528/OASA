@@ -1,4 +1,4 @@
-package com.azurpilot.ghio.proot
+package com.oas.ghio.proot
 
 /** 测试夹具只替代本机监听地址，不替代生产网关。 / Replaces only the local endpoint in gateway tests. */
 object RuntimeConnection {

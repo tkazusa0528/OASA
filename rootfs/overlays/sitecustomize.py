@@ -1,73 +1,73 @@
-"""仅在 AzurPilot for Android 运行时启用进程、设备、装备码、更新兼容层、后台 NTP 和宿主 OCR。
+# 非 Windows 平台（Android proot 内的 Linux）下为 pywin32 提供占位实现。
+#
+# 由 rootfs 构建脚本安装成 venv 的 site-packages/sitecustomize.py，解释器启动时
+# 经 site 机制自动导入，所以对 server.py 拉起的所有子进程（image / OCR 与
+# 工具进程）都生效，无需在各个入口重复 import。
+#
+# 为什么需要：OAS 的设备层在**模块级**就 `from win32api import ...`、
+# `from ctypes import wintypes`。Android 上装不了 pywin32，ctypes.wintypes 还会因
+# VARIANT_BOOL 的 `_type_ = 'v'` 在导入时直接抛 ValueError，导致
+# `import module.server.app` 失败、WebUI 起不来。而这些分支在 Android 上永远
+# 不会被选中（设备后端固定 oasaos，桌面客户端与 window 截图走不到）。
+#
+# 占位只保证"可导入"：真的调用 Windows API 时直接抛 RuntimeError，不静默返回假值。
+# 平台门控写在这里而不是 OAS_ANDROID，因为同一份 rootfs 在 Linux 上跑测试时
+# 同样需要它；Windows 开发机完全不受影响。
+#
+# pywin32 stand-ins for the Linux runtime inside the Android proot. Installed as
+# the venv's sitecustomize.py so every interpreter startup (server.py and the
+# subprocesses it spawns) gets it. Imports succeed; real Windows API calls raise.
 
-本文件被装进 venv site-packages 顶层，任何解释器启动都会经 site 机制自动导入，
-因此必须用 AZURPILOT_ANDROID 环境变量门控：开发机与 CI 的裸 Python 不受影响；
-命中时才给 psutil 打桩、修正虚拟屏前台检测并接入装备码桥；宿主另行注入 OCR 地址时
-安装张量代理。APK 也将本文件放在 PYTHONPATH 根目录，供已有 rootfs 升级使用。
+import ctypes
+import sys
+import types
 
-Enables process, device, equipment-code, and update compatibility, background NTP, and host OCR inside the AzurPilot
-for Android runtime.
 
-The file sits at the top of the venv's site-packages, so every interpreter
-startup imports it automatically through the site mechanism; it must therefore
-be gated on the AZURPILOT_ANDROID environment variable to leave bare
-interpreters on dev machines and CI untouched. When the gate matches, psutil and virtual-display
-app detection are patched and the equipment-code bridge is connected. A host OCR address enables
-the tensor proxy. The APK also puts this file at the PYTHONPATH root to update existing rootfs
-installations.
-"""
+class _Unavailable(types.ModuleType):
+    """函数式 pywin32 模块：任意属性都是"调用即失败"的可调用对象。"""
 
-import os
+    def __getattr__(self, name):
+        if name.startswith('__'):
+            raise AttributeError(name)
 
-if os.environ.get("AZURPILOT_ANDROID") == "1":
-    from android_process_compat import install
+        def unavailable(*args, **kwargs):
+            raise RuntimeError(f'{self.__name__}.{name} is only available on Windows')
 
+        setattr(self, name, unavailable)
+        return unavailable
+
+
+class _Constants(types.ModuleType):
+    """常量式 pywin32 模块（win32con）：任意属性都返回 0。"""
+
+    def __getattr__(self, name):
+        if name.startswith('__'):
+            raise AttributeError(name)
+        setattr(self, name, 0)
+        return 0
+
+
+class _WinTypes(types.ModuleType):
+    """ctypes.wintypes 占位：任意属性都是 ctypes 类型，既能当类型也能实例化。"""
+
+    def __getattr__(self, name):
+        if name.startswith('__'):
+            raise AttributeError(name)
+        setattr(self, name, ctypes.c_void_p)
+        return ctypes.c_void_p
+
+
+def install() -> None:
+    """注册 pywin32 与 ctypes.wintypes 的占位模块。"""
+    for name in ('win32api', 'win32gui', 'win32process', 'win32ui', 'win32print',
+                 'pywintypes', 'pythoncom'):
+        sys.modules.setdefault(name, _Unavailable(name))
+    sys.modules.setdefault('win32con', _Constants('win32con'))
+    # 必须在任何 `from ctypes import wintypes` 之前占位：真模块在非 Windows 上导入即报错。
+    wintypes = _WinTypes('ctypes.wintypes')
+    sys.modules.setdefault('ctypes.wintypes', wintypes)
+    ctypes.wintypes = wintypes
+
+
+if sys.platform != 'win32':
     install()
-
-    from android_equipment import install as install_equipment
-
-    install_equipment()
-
-    from android_device import install as install_device
-
-    install_device()
-
-    from android_app_launch import install as install_app_launch
-
-    install_app_launch()
-
-    from android_capture import install as install_capture
-
-    install_capture()
-
-    try:
-        from android_ntp import install as install_ntp
-
-        install_ntp()
-    except ImportError as error:
-        # 老 rootfs 升级场景可能没有 android_ntp.py：NTP 缺失时跳过，
-        # 不中止其余启动设置（更新层与 OCR 仍会安装）。
-        import sys as _sys
-
-        print(f'[azurpilot] android_ntp overlay unavailable, skipped: {error}',
-              file=_sys.stderr)
-
-    from android_update import install as install_update
-
-    install_update()
-
-    try:
-        from android_config_compat import install as install_config_compat
-
-        install_config_compat()
-    except ImportError as error:
-        import sys as _sys
-
-        print(f'[azurpilot] android_config_compat overlay unavailable, skipped: {error}',
-              file=_sys.stderr)
-
-    # 宿主未注入 OCR 地址时，保持旧 APK 和构建质量门的 CPU 行为。
-    if os.environ.get("AZURPILOT_OCR_ADDRESS"):
-        from android_ocr import install as install_ocr
-
-        install_ocr()

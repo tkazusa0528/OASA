@@ -71,7 +71,7 @@ jlong ReadHandle(JNIEnv* env, jobject object) {
 // 编译会话的真实输出布局可能已经改变，不能读取源模型里的静态 40 时间步。
 // Read the compiled output layout rather than the source model's static time axis.
 extern "C" JNIEXPORT jlongArray JNICALL
-Java_com_azurpilot_ghio_ocr_OcrNative_outputShape(
+Java_com_oas_ghio_ocr_OcrNative_outputShape(
         JNIEnv* env, jobject, jobject compiled_model, jstring runtime_version) {
     if (!SupportsVersion(env, runtime_version)) return nullptr;
     auto* handle = reinterpret_cast<void*>(ReadHandle(env, compiled_model));
@@ -100,7 +100,7 @@ Java_com_azurpilot_ghio_ocr_OcrNative_outputShape(
 // Checks the configuration entry and, when requested, the APUSys library before SDK loading
 // to avoid known initialization crashes. Does not call private driver functions.
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_azurpilot_ghio_ocr_OcrNative_mediatekDriverError(
+Java_com_oas_ghio_ocr_OcrNative_mediatekDriverError(
         JNIEnv* env, jobject, jboolean require_apusys) {
     std::string errors;
     for (const char* name : {"libapuwareutils_v2.mtk.so", "libapuwareutils.mtk.so"}) {
@@ -135,7 +135,7 @@ Java_com_azurpilot_ghio_ocr_OcrNative_mediatekDriverError(
 // Mirrors the pinned 2.1.0rc1 last-successful-load rule; throws on missing basic API entries
 // without calling inference functions. Returns the selected library name for diagnostics.
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_azurpilot_ghio_ocr_OcrNative_mediatekAdapterLibrary(JNIEnv* env, jobject) {
+Java_com_oas_ghio_ocr_OcrNative_mediatekAdapterLibrary(JNIEnv* env, jobject) {
     void* selected = nullptr;
     std::string selected_name;
     auto try_library = [&](const char* name) {
@@ -174,7 +174,7 @@ Java_com_azurpilot_ghio_ocr_OcrNative_mediatekAdapterLibrary(JNIEnv* env, jobjec
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_azurpilot_ghio_ocr_OcrNative_countCustomOps(
+Java_com_oas_ghio_ocr_OcrNative_countCustomOps(
         JNIEnv* env, jobject, jobject model, jstring runtime_version) {
     if (!SupportsVersion(env, runtime_version)) return -1;
     auto* wrapper = reinterpret_cast<void*>(ReadHandle(env, model));
@@ -219,7 +219,7 @@ Java_com_azurpilot_ghio_ocr_OcrNative_countCustomOps(
 // delegation, 0 for remaining undelegated ops, or -1 for unavailable diagnostics.
 // CPU delegates can also return 1, so this result alone is never NPU evidence.
 extern "C" JNIEXPORT jint JNICALL
-Java_com_azurpilot_ghio_ocr_OcrNative_compiledModelAcceleration(
+Java_com_oas_ghio_ocr_OcrNative_compiledModelAcceleration(
         JNIEnv* env, jobject, jobject compiled_model, jstring runtime_version) {
     if (!SupportsVersion(env, runtime_version)) return -1;
     auto* handle = reinterpret_cast<void*>(ReadHandle(env, compiled_model));
@@ -241,7 +241,7 @@ Java_com_azurpilot_ghio_ocr_OcrNative_compiledModelAcceleration(
 // to reduce error across large dictionaries. Uses bulk JNI array access without fast-math.
 // Returns false for invalid shapes or nonfinite logits.
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_azurpilot_ghio_ocr_OcrNative_softmaxInPlace(
+Java_com_oas_ghio_ocr_OcrNative_softmaxInPlace(
         JNIEnv* env, jobject, jfloatArray values, jint classes) {
     if (values == nullptr || classes <= 0) return JNI_FALSE;
     const jsize count = env->GetArrayLength(values);

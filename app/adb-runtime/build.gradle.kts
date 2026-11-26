@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.azurpilot.adb"
+    namespace = "com.oas.adb"
     buildFeatures.prefab = true
     packaging.resources.merges += listOf("META-INF/LICENSE.md", "META-INF/LICENSE.txt", "META-INF/NOTICE.md")
     externalNativeBuild.cmake {

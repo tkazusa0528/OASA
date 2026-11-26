@@ -4,7 +4,7 @@
 
 ### 环境与范围
 
-2026-10-08，连接的 corot / MT6985 设备，Android 16，包名 `com.azurpilot.ghio`。
+2026-10-08，连接的 corot / MT6985 设备，Android 16，包名 `com.oas.ghio`。
 最新测试包为 1.2.116-ocr-test，versionCode `1791463529`，R8 Release，使用本机测试签名。
 轻量 APK 沿用设备已安装的 rootfs。LiteRT 2.1.0rc1、NeuroPilot 8.0.10 / 9.0.3；未使用 NNAPI。
 
@@ -85,7 +85,7 @@ NPU+GPU 联合选项仅提供实验诊断，`gpu_requested` 不表示 GPU 确实
 ### Environment and scope
 
 On 2026-10-08, tests used the connected corot / MT6985 phone running Android 16, package
-`com.azurpilot.ghio`. The latest APK is 1.2.116-ocr-test, versionCode `1791463529`, an R8 Release
+`com.oas.ghio`. The latest APK is 1.2.116-ocr-test, versionCode `1791463529`, an R8 Release
 build with the local test signing key. The slim APK reuses the installed rootfs. Runtime versions
 are LiteRT 2.1.0rc1 and NeuroPilot 8.0.10 / 9.0.3; NNAPI is not used.
 

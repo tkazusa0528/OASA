@@ -11,7 +11,7 @@
 | 工具 | 用途 |
 |---|---|
 | Android Studio | 打开与调试 Android 工程 |
-| JDK 17 | JVM 编译目标（`app/build-logic/convention/src/main/kotlin/com/azurpilot/ghio/gradle/AndroidCommon.kt:20`） |
+| JDK 17 | JVM 编译目标（`app/build-logic/convention/src/main/kotlin/com/oas/ghio/gradle/AndroidCommon.kt:20`） |
 | Android SDK | SDK 基线：compileSdk 37 / targetSdk 36 / minSdk 28（`AndroidCommon.kt:15-17`），需安装 Platform 37 与 platform-tools（含 `adb`） |
 | NDK + CMake 3.22.1 | native bridge（截屏/注入）编译，见 `app/app/src/main/native/CMakeLists.txt` 与 `app/app/build.gradle.kts:27-32` |
 | Git | 版本号取自提交计数，**必须完整历史**，浅克隆会算错版本 |
@@ -38,7 +38,7 @@ Windows 注意事项：
    ```
    产物在 `app/app/build/outputs/apk/debug/`。
 5. 理解 `verifyBundledAzurPilotRuntime`（`app/app/build.gradle.kts:49`）：`rootfs.tar.xz`（300 MB+）与 `BUILD_MANIFEST` 是 CI 产物、不入库，本地缺失时所有 `package*`/`assemble*` 任务都会在此明确失败（`app/app/build.gradle.kts:71-74`），避免打出没有运行时的残缺包。要么把 CI 产物放进 `app/app/src/main/assets/rootfs/`（见「发布流程」），要么用 `-Pazurpilot.slimApk=true` 跳过。
-6. 可选：x86_64 的 proot 库同样不入库（`.gitignore:40`），需要时在 Git Bash 运行 `bash app/scripts/fetch-proot-libs.sh`；调试只想编 arm64 时，在 `app/local.properties` 写 `build.debugAbi=arm64-v8a` 收窄 ABI（`app/build-logic/convention/src/main/kotlin/com/azurpilot/ghio/gradle/AndroidApplicationConventionPlugin.kt:189`）。
+6. 可选：x86_64 的 proot 库同样不入库（`.gitignore:40`），需要时在 Git Bash 运行 `bash app/scripts/fetch-proot-libs.sh`；调试只想编 arm64 时，在 `app/local.properties` 写 `build.debugAbi=arm64-v8a` 收窄 ABI（`app/build-logic/convention/src/main/kotlin/com/oas/ghio/gradle/AndroidApplicationConventionPlugin.kt:189`）。
 
 ### 日常验证
 
@@ -56,27 +56,27 @@ Windows 注意事项：
 
 ### 安装与调试
 
-1. 安装 slim debug 包（默认包名 `com.azurpilot.ghio`，`AndroidApplicationConventionPlugin.kt:31`；构建 profile 只会追加包名段）：
+1. 安装 slim debug 包（默认包名 `com.oas.ghio`，`AndroidApplicationConventionPlugin.kt:31`；构建 profile 只会追加包名段）：
    ```bash
    adb install -r -d app/app/build/outputs/apk/debug/app-debug.apk
    ```
    `-d` 允许版本码回落，遇 `INSTALL_FAILED_VERSION_DOWNGRADE` 必需（见下「版本方案」）。
 2. 看日志：
-   - logcat：`adb logcat -v time --pid=$(adb shell pidof com.azurpilot.ghio)`。
-   - 文件日志落在外部私有目录（`AppPaths.ROOT`，`app/app/src/main/kotlin/com/azurpilot/ghio/constant/AppPaths.kt:50`）下的 `log/`（`AppFiles.kt:24`）：`app.log` 是壳层全量（Timber），`proot/session.log` 是 proot stdout/stderr 与 WebUI 访问记录，设备路径 `/sdcard/Android/data/com.azurpilot.ghio/files/log/`。
-   - Windows 一键跟踪：`tools/watch-android-logs.ps1`，`-Source app` 跟踪 logcat、`-Source session` 跟踪 session.log，`-Serial`/`-Adb` 按需传。脚本默认包名为 `com.azurpilot.ghio`；若使用带后缀的构建 profile，按实际 applicationId 改写脚本中的 `$package`。
+   - logcat：`adb logcat -v time --pid=$(adb shell pidof com.oas.ghio)`。
+   - 文件日志落在外部私有目录（`AppPaths.ROOT`，`app/app/src/main/kotlin/com/oas/ghio/constant/AppPaths.kt:50`）下的 `log/`（`AppFiles.kt:24`）：`app.log` 是壳层全量（Timber），`proot/session.log` 是 proot stdout/stderr 与 WebUI 访问记录，设备路径 `/sdcard/Android/data/com.oas.ghio/files/log/`。
+   - Windows 一键跟踪：`tools/watch-android-logs.ps1`，`-Source app` 跟踪 logcat、`-Source session` 跟踪 session.log，`-Serial`/`-Adb` 按需传。脚本默认包名为 `com.oas.ghio`；若使用带后缀的构建 profile，按实际 applicationId 改写脚本中的 `$package`。
 3. 访问运行时：`adb forward tcp:25548 tcp:25548` 后，浏览器打开 `http://127.0.0.1:25548/` 即 WebUI；`/healthz` 探活，`/android/*` 需要令牌。完整「安装 → Runtime 更新 → 会话就绪 → 网关健康」的手动循环见 [adb-e2e-testing.md](adb-e2e-testing.md)，网关协议见 [architecture.md](architecture.md)。
 
 ### 签名与升级安装
 
 - `keystore/` 目录已 gitignore（`.gitignore:34`），正式 keystore 放这里；没有它不影响 debug 构建。
-- **Release 签名**：四项 `KEYSTORE_PATH` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD`，环境变量优先、`app/local.properties` 同名键兜底（`app/build-logic/convention/src/main/kotlin/com/azurpilot/ghio/gradle/BuildSettings.kt:30`）；配置于 `AndroidApplicationConventionPlugin.kt:130-141`，v1+v2+v3 全开。没有 keystore 时 release 保持未签名、构建不失败，但产物装不上，只用于编译验证。
+- **Release 签名**：四项 `KEYSTORE_PATH` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD`，环境变量优先、`app/local.properties` 同名键兜底（`app/build-logic/convention/src/main/kotlin/com/oas/ghio/gradle/BuildSettings.kt:30`）；配置于 `AndroidApplicationConventionPlugin.kt:130-141`，v1+v2+v3 全开。没有 keystore 时 release 保持未签名、构建不失败，但产物装不上，只用于编译验证。
 - **Debug 签名**：用仓内固定的 `app/app/debug.keystore`（公开调试密钥 androiddebugkey/android），保证所有机器、CI 产出的 debug 包签名一致，可互相覆盖安装（`AndroidApplicationConventionPlugin.kt:143-160`）。
 - **升级安装规则**：新包签名必须与已装包一致，否则 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`，只能卸载重装（数据全丢）；debug 与 release 签名不同，互相切换前先卸载。版本码回落加 `adb install -r -d`。
 
 ### 版本方案
 
-- **versionCode** = 本仓 HEAD 提交时间戳（`app/build-logic/convention/src/main/kotlin/com/azurpilot/ghio/gradle/GitVersion.kt:40`）；事故时可设环境变量 `APP_VERSION_CODE` 手工钉版。
+- **versionCode** = 本仓 HEAD 提交时间戳（`app/build-logic/convention/src/main/kotlin/com/oas/ghio/gradle/GitVersion.kt:40`）；事故时可设环境变量 `APP_VERSION_CODE` 手工钉版。
 - **versionName** = `1.2.<X>`：主干 `1.2`（`GitVersion.kt:49`），`X = 提交计数 − 134`，即版本方案切换点是本仓第 134 个提交（`X=0` → `1.2.0`，`GitVersion.kt:59`）；X 随提交增长，不随发布递增。
 - CI 的 `resolve` 步用同一公式（`.github/workflows/rootfs.yml:108-123`），并用正则 `^1\.(1|2)\.([0-9]+)$` 校验已发布版本（`.github/workflows/rootfs.yml:111`）；**改 `VERSION_BASE` 或基线计数时，`GitVersion.kt` 与 CI 正则必须同步**。
 - CI 用 `git diff --quiet "$app_commit" HEAD -- app` 判断 Android 工程输入是否改变：未变时沿用已发布 app 版本；改变时 versionCode 在上次值上加一、versionName 仍按 `1.2.<X>` 公式计算。`rootfs` 与工作流变化也可触发产物重建，但不单独推进 app 版本。
@@ -129,7 +129,7 @@ Windows 注意事项：
 | Tool | Purpose |
 |---|---|
 | Android Studio | Opening and debugging the Android project |
-| JDK 17 | JVM compile target (`app/build-logic/convention/src/main/kotlin/com/azurpilot/ghio/gradle/AndroidCommon.kt:20`) |
+| JDK 17 | JVM compile target (`app/build-logic/convention/src/main/kotlin/com/oas/ghio/gradle/AndroidCommon.kt:20`) |
 | Android SDK | Baselines: compileSdk 37 / targetSdk 36 / minSdk 28 (`AndroidCommon.kt:15-17`); install Platform 37 and platform-tools (includes `adb`) |
 | NDK + CMake 3.22.1 | Building the native bridge (capture/injection), see `app/app/src/main/native/CMakeLists.txt` and `app/app/build.gradle.kts:27-32` |
 | Git | Versions derive from the commit count, so a **full history** is required; shallow clones compute wrong versions |
@@ -156,7 +156,7 @@ Windows notes:
    ```
    Output lands in `app/app/build/outputs/apk/debug/`.
 5. Understand `verifyBundledAzurPilotRuntime` (`app/app/build.gradle.kts:49`): `rootfs.tar.xz` (300 MB+) and `BUILD_MANIFEST` are CI artifacts and are not committed; when they are missing locally, every `package*`/`assemble*` task fails there on purpose (`app/app/build.gradle.kts:71-74`) so an APK without a runtime can never ship. Either copy CI artifacts into `app/app/src/main/assets/rootfs/` (see "Release process") or skip with `-Pazurpilot.slimApk=true`.
-6. Optional: the x86_64 proot libraries are not committed either (`.gitignore:40`); run `bash app/scripts/fetch-proot-libs.sh` in Git Bash when needed. To compile arm64 only while debugging, set `build.debugAbi=arm64-v8a` in `app/local.properties` (`app/build-logic/convention/src/main/kotlin/com/azurpilot/ghio/gradle/AndroidApplicationConventionPlugin.kt:189`).
+6. Optional: the x86_64 proot libraries are not committed either (`.gitignore:40`); run `bash app/scripts/fetch-proot-libs.sh` in Git Bash when needed. To compile arm64 only while debugging, set `build.debugAbi=arm64-v8a` in `app/local.properties` (`app/build-logic/convention/src/main/kotlin/com/oas/ghio/gradle/AndroidApplicationConventionPlugin.kt:189`).
 
 ### Day-to-day verification
 
@@ -174,27 +174,27 @@ Windows notes:
 
 ### Install and debug
 
-1. Install the slim debug APK (default applicationId `com.azurpilot.ghio`, `AndroidApplicationConventionPlugin.kt:31`; a build profile only appends package segments):
+1. Install the slim debug APK (default applicationId `com.oas.ghio`, `AndroidApplicationConventionPlugin.kt:31`; a build profile only appends package segments):
    ```bash
    adb install -r -d app/app/build/outputs/apk/debug/app-debug.apk
    ```
    `-d` allows a version-code downgrade; it is required when you hit `INSTALL_FAILED_VERSION_DOWNGRADE` (see "Version scheme" below).
 2. Read the logs:
-   - logcat: `adb logcat -v time --pid=$(adb shell pidof com.azurpilot.ghio)`.
-   - File logs live under `log/` (`AppFiles.kt:24`) in the external private dir (`AppPaths.ROOT`, `app/app/src/main/kotlin/com/azurpilot/ghio/constant/AppPaths.kt:50`): `app.log` holds the full app-shell log (Timber), `proot/session.log` holds proot stdout/stderr and the WebUI access log. On-device path: `/sdcard/Android/data/com.azurpilot.ghio/files/log/`.
-   - One-command tailing on Windows: `tools/watch-android-logs.ps1`, with `-Source app` for logcat and `-Source session` for session.log; pass `-Serial`/`-Adb` as needed. Its default package is `com.azurpilot.ghio`; when using a suffixed build profile, update `$package` in the script to the effective applicationId.
+   - logcat: `adb logcat -v time --pid=$(adb shell pidof com.oas.ghio)`.
+   - File logs live under `log/` (`AppFiles.kt:24`) in the external private dir (`AppPaths.ROOT`, `app/app/src/main/kotlin/com/oas/ghio/constant/AppPaths.kt:50`): `app.log` holds the full app-shell log (Timber), `proot/session.log` holds proot stdout/stderr and the WebUI access log. On-device path: `/sdcard/Android/data/com.oas.ghio/files/log/`.
+   - One-command tailing on Windows: `tools/watch-android-logs.ps1`, with `-Source app` for logcat and `-Source session` for session.log; pass `-Serial`/`-Adb` as needed. Its default package is `com.oas.ghio`; when using a suffixed build profile, update `$package` in the script to the effective applicationId.
 3. Reach the runtime: after `adb forward tcp:25548 tcp:25548`, open `http://127.0.0.1:25548/` in a browser for the WebUI; `/healthz` is the readiness probe and `/android/*` requires a token. The full manual loop "install → Runtime update → session ready → gateway health" is in [adb-e2e-testing.md](adb-e2e-testing.md); the gateway protocol is in [architecture.md](architecture.md).
 
 ### Signing and in-place upgrades
 
 - The `keystore/` directory is gitignored (`.gitignore:34`); keep the release keystore there. Debug builds work without it.
-- **Release signing**: four values `KEYSTORE_PATH` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD`; environment variables win over same-named keys in `app/local.properties` (`app/build-logic/convention/src/main/kotlin/com/azurpilot/ghio/gradle/BuildSettings.kt:30`); wired at `AndroidApplicationConventionPlugin.kt:130-141` with v1+v2+v3 all enabled. Without a keystore the release stays unsigned and the build does not fail, but the APK cannot install — it is only good for compile verification.
+- **Release signing**: four values `KEYSTORE_PATH` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD`; environment variables win over same-named keys in `app/local.properties` (`app/build-logic/convention/src/main/kotlin/com/oas/ghio/gradle/BuildSettings.kt:30`); wired at `AndroidApplicationConventionPlugin.kt:130-141` with v1+v2+v3 all enabled. Without a keystore the release stays unsigned and the build does not fail, but the APK cannot install — it is only good for compile verification.
 - **Debug signing**: uses the repo-checked-in `app/app/debug.keystore` (public debug key androiddebugkey/android), so debug APKs from every machine and from CI share one signature and upgrade over each other (`AndroidApplicationConventionPlugin.kt:143-160`).
 - **Upgrade rule**: the new APK's signature must match the installed package, otherwise you get `INSTALL_FAILED_UPDATE_INCOMPATIBLE` and must uninstall first (losing all data); debug and release signatures differ, so uninstall before switching between them. Add `adb install -r -d` for version-code downgrades.
 
 ### Version scheme
 
-- **versionCode** = the commit timestamp of this repository's HEAD (`app/build-logic/convention/src/main/kotlin/com/azurpilot/ghio/gradle/GitVersion.kt:40`); set the `APP_VERSION_CODE` environment variable to hand-pin during a release incident.
+- **versionCode** = the commit timestamp of this repository's HEAD (`app/build-logic/convention/src/main/kotlin/com/oas/ghio/gradle/GitVersion.kt:40`); set the `APP_VERSION_CODE` environment variable to hand-pin during a release incident.
 - **versionName** = `1.2.<X>`: the stem `1.2` (`GitVersion.kt:49`), `X = commit count − 134`, i.e. the commit that switched the scheme is #134 in this repository (`X=0` → `1.2.0`, `GitVersion.kt:59`); X grows with commits, not with releases.
 - The CI `resolve` step uses the same formula (`.github/workflows/rootfs.yml:108-123`) and validates published versions with the regex `^1\.(1|2)\.([0-9]+)$` (`.github/workflows/rootfs.yml:111`); **when changing `VERSION_BASE` or the baseline count, keep `GitVersion.kt` and the CI regex in sync**.
 - CI uses `git diff --quiet "$app_commit" HEAD -- app` to decide whether Android-project inputs changed. With no change it retains the published app version; with change it increments versionCode from the previous value while still calculating versionName from `1.2.<X>`. `rootfs` and workflow changes can also trigger an artifact rebuild, but do not independently advance the app version.

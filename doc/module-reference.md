@@ -21,7 +21,7 @@
 
 | 职责 | 主要入口 | 维护约束 |
 |---|---|---|
-| 应用启动与进程分流 | `app/app/src/main/kotlin/com/azurpilot/ghio/AzurPilotApp.kt` | 仅主进程执行完整初始化；`:daemon` 进程只能启动它需要的最小组件。`postCreate` 在设置加载后按依赖顺序启动常驻服务。 |
+| 应用启动与进程分流 | `app/app/src/main/kotlin/com/oas/ghio/AzurPilotApp.kt` | 仅主进程执行完整初始化；`:daemon` 进程只能启动它需要的最小组件。`postCreate` 在设置加载后按依赖顺序启动常驻服务。 |
 | 窗口与 Compose 根节点 | `MainActivity.kt`、`ui/AppRoot.kt` | Activity 管理 splash、edge-to-edge 和保持亮屏；业务状态应来自 ViewModel、仓库或状态流，不应存放在 Activity。 |
 | Koin 组合根 | `di/CoreModule.kt`、`di/HostModule.kt`、`di/LogModule.kt`、`di/OverlayModule.kt`、`di/PrivilegedModule.kt`、`di/ProvisionModule.kt`、`di/ProotModule.kt`、`di/ViewModelModule.kt` | 新依赖先定义接口或端口，再在所属模块中绑定。`AppCoroutineScope` 是进程级监督 scope；不能将 UI 生命周期工作放入其中。 |
 
@@ -61,7 +61,7 @@
 | 会话前台服务 | `service/RunForegroundService.kt` | Runtime/虚拟显示器活跃时保住 app 进程；不能将它错误标记为与实际用途不符的 FGS 类型。 |
 | 多路径保活 | `keepalive/KeepAliveManager.kt`、`keepalive/`、`AndroidManifest.xml` | 保活子系统必须可重复启停，并以设置开关为最终裁决。接收器和服务可在没有 DI 的路径上启动，因此使用受控的进程级管理器入口。 |
 | App、Runtime 和特权日志 | `log/`、`constant/AppPaths.kt`、`privileged/ServiceBootLogger.kt` | App 日志写入器不得反向经 Timber 记录自身故障。Runtime stdout/stderr 进入 `proot/session.log`；特权启动链有独立时间线。 |
-| 人工设备排查 | `tools/watch-android-logs.ps1`、[adb-e2e-testing.md](adb-e2e-testing.md) | PowerShell 工具默认跟踪 `com.azurpilot.ghio`。带 package 后缀的构建 profile 需要同步修改 `$package`。 |
+| 人工设备排查 | `tools/watch-android-logs.ps1`、[adb-e2e-testing.md](adb-e2e-testing.md) | PowerShell 工具默认跟踪 `com.oas.ghio`。带 package 后缀的构建 profile 需要同步修改 `$package`。 |
 
 ### 更新、发布和构建基础设施
 
@@ -104,7 +104,7 @@ Runtime 接口见 [architecture.md](architecture.md)。
 
 | Responsibility | Primary entry points | Maintenance contract |
 |---|---|---|
-| Application startup and process routing | `app/app/src/main/kotlin/com/azurpilot/ghio/AzurPilotApp.kt` | Only the main process performs full initialization; the `:daemon` process starts only its minimum components. `postCreate` starts resident services in dependency order after settings load. |
+| Application startup and process routing | `app/app/src/main/kotlin/com/oas/ghio/AzurPilotApp.kt` | Only the main process performs full initialization; the `:daemon` process starts only its minimum components. `postCreate` starts resident services in dependency order after settings load. |
 | Window and Compose root | `MainActivity.kt`, `ui/AppRoot.kt` | The Activity owns splash, edge-to-edge, and keep-screen-on behavior. Business state belongs in a ViewModel, repository, or state flow, never in the Activity. |
 | Koin composition root | `di/CoreModule.kt`, `di/HostModule.kt`, `di/LogModule.kt`, `di/OverlayModule.kt`, `di/PrivilegedModule.kt`, `di/ProvisionModule.kt`, `di/ProotModule.kt`, `di/ViewModelModule.kt` | Define an interface or port before adding a dependency, then bind it in its owning module. `AppCoroutineScope` is a process-level supervised scope; do not put UI-lifecycle work in it. |
 
@@ -144,7 +144,7 @@ Runtime 接口见 [architecture.md](architecture.md)。
 | Session foreground service | `service/RunForegroundService.kt` | Keeps the app process present while the Runtime or virtual display is active; do not label it with an FGS type that does not match its actual purpose. |
 | Multi-path keep-alive | `keepalive/KeepAliveManager.kt`, `keepalive/`, `AndroidManifest.xml` | Each subsystem must be idempotently startable and stoppable, with the settings toggle as final authority. Receivers and services can start without DI, so they use a controlled process-level manager entry point. |
 | App, Runtime, and privileged logging | `log/`, `constant/AppPaths.kt`, `privileged/ServiceBootLogger.kt` | The app file writer must not log its own failures through Timber. Runtime stdout/stderr go to `proot/session.log`; the privileged startup chain has its own timeline. |
-| Manual device diagnosis | `tools/watch-android-logs.ps1`, [adb-e2e-testing.md](adb-e2e-testing.md) | The PowerShell tool defaults to `com.azurpilot.ghio`. A build profile with an application-id suffix requires updating `$package`. |
+| Manual device diagnosis | `tools/watch-android-logs.ps1`, [adb-e2e-testing.md](adb-e2e-testing.md) | The PowerShell tool defaults to `com.oas.ghio`. A build profile with an application-id suffix requires updating `$package`. |
 
 ### Updates, release, and build infrastructure
 

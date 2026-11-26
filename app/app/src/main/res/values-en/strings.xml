@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">AzurPilot</string>
+    <string name="app_name">OAS</string>
 
     <!-- Common -->
     <string name="common_close">Close</string>
@@ -31,10 +31,10 @@
     <string name="settings_run_mode_primary_hint">Requires Android 11 or later. Set your cloud phone’s primary screen to 720p and keep it on and unlocked while running.</string>
     <string name="primary_android_unsupported">Primary-screen mode requires Android 11 or later.</string>
     <string name="primary_resolution_required">Set the primary screen to 720p (1280×720 in landscape), then try again.</string>
-    <string name="primary_accessibility_required">Enable the AzurPilot accessibility service in system settings.</string>
-    <string name="primary_bridge_unavailable">Could not connect to the primary screen. Restart AzurPilot and try again.</string>
+    <string name="primary_accessibility_required">Enable the OAS accessibility service in system settings.</string>
+    <string name="primary_bridge_unavailable">Could not connect to the primary screen. Restart OAS and try again.</string>
     <string name="primary_open_accessibility">Open accessibility settings</string>
-    <string name="primary_home_ready">Keep Azur Lane in the foreground while it runs. You can stop it from the notification.</string>
+    <string name="primary_home_ready">Keep Onmyoji in the foreground while it runs. You can stop it from the notification.</string>
     <string name="primary_screen_message">The game runs on the primary screen. View and control it directly there.</string>
     <string name="primary_notification_ready">Primary screen at 720p · Accessibility connected</string>
     <string name="settings_cat_logs">Logs</string>
@@ -54,7 +54,7 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_hint">Switching language reloads the project; unavailable while running</string>
-    <string name="settings_about_description">AzurPilot for Android brings AzurPilot to Android, with run controls, a virtual display preview, a native in-app interface, and logs. It supports arm64-v8a and x86_64 devices; the app and Runtime update separately, with multi-mirror multi-threaded Runtime downloads.</string>
+    <string name="settings_about_description">OAS for Android brings OAS to Android, with run controls, a virtual display preview, a native in-app interface, and logs. It supports arm64-v8a and x86_64 devices; the app and Runtime update separately, with multi-mirror multi-threaded Runtime downloads.</string>
     <string name="settings_version">Version</string>
     <string name="settings_build">Build</string>
     <string name="settings_project">Project</string>
@@ -82,7 +82,7 @@
     <string name="compat_notice_go">Open the list</string>
     <string name="compat_notice_later">Not now</string>
     <string name="community_warning_title">Warning</string>
-    <string name="community_warning_message">Do NOT report issues or ask questions in the upstream AzurPilot repository (wess09/AzurPilot) or in non-AzurPilot for Android QQ groups (including upstream AzurPilot QQ groups).\n\nViolators will be permanently removed from related groups and blocked on GitHub.</string>
+    <string name="community_warning_message">Do NOT report issues or ask questions in the upstream OAS repository (wess09/OAS) or in non-OAS for Android QQ groups (including upstream OAS QQ groups).\n\nViolators will be permanently removed from related groups and blocked on GitHub.</string>
     <string name="community_warning_confirm_read">I have read and understood</string>
     <string name="community_warning_continue">Continue</string>
     <string name="settings_hot_update">Hot update</string>
@@ -106,12 +106,12 @@
     <string name="settings_auto_update_hour_dialog_title">Select daily auto-update hour</string>
 
     <!-- Notifications -->
-    <string name="notification_channel_run">AzurPilot Runtime guard</string>
+    <string name="notification_channel_run">OAS Runtime guard</string>
     <string name="notification_channel_run_desc">Guards the virtual display and bridge so the system does not reclaim the process</string>
-    <string name="notification_host_title">Guarding AzurPilot Runtime</string>
+    <string name="notification_host_title">Guarding OAS Runtime</string>
     <string name="notification_host_content_ok">Virtual display #%1$d · bridge OK</string>
     <string name="notification_host_content_degraded">Virtual display #%1$d · bridge unreachable</string>
-    <string name="notification_host_content_proot">Built-in AzurPilot Runtime running (no virtual display)</string>
+    <string name="notification_host_content_proot">Built-in OAS Runtime running (no virtual display)</string>
 
     <!-- Floating control layer -->
     <string name="accessibility_service_description">Primary-screen mode uses accessibility to capture screenshots, identify the foreground game, and send touch gestures. In virtual display mode, press volume up and down together to open the control panel.</string>
@@ -126,7 +126,7 @@
     <string name="overlay_host_privileged">Privileged process: %1$s</string>
     <string name="overlay_host_bridge">Bridge: %1$s</string>
     <string name="overlay_host_display">Virtual display: %1$s</string>
-    <string name="overlay_azurpilot_status">AzurPilot scheduler: %1$s</string>
+    <string name="overlay_azurpilot_status">OAS scheduler: %1$s</string>
     <string name="overlay_azurpilot_running">Running · pid %1$d</string>
     <string name="overlay_azurpilot_stopped">Stopped</string>
     <string name="overlay_azurpilot_unreachable">Runtime not ready</string>
@@ -136,7 +136,7 @@
     <string name="overlay_azurpilot_start">Start</string>
     <string name="overlay_azurpilot_stop">Stop</string>
     <string name="overlay_azurpilot_log_empty">No logs yet</string>
-    <string name="overlay_azurpilot_hint">Frequent actions live here; full configuration is in the in-app AzurPilot console</string>
+    <string name="overlay_azurpilot_hint">Frequent actions live here; full configuration is in the in-app OAS console</string>
     <string name="host_state_connected">connected</string>
     <string name="host_state_disconnected">disconnected</string>
     <string name="host_state_ok">OK</string>
@@ -163,14 +163,14 @@
 
 
     <!-- Navigation & dialogs -->
-    <string name="nav_azurpilot">AzurPilot</string>
+    <string name="nav_azurpilot">OAS</string>
     <string name="nav_settings">Settings</string>
 
-    <!-- AzurPilot tab: WebUI container -->
+    <!-- OAS tab: WebUI container -->
     <string name="proot_phase_preparing">Preparing Runtime…</string>
-    <string name="proot_phase_updating">Hot-updating AzurPilot…</string>
-    <string name="proot_phase_starting">Starting AzurPilot service…</string>
-    <string name="proot_phase_failed">Failed to start AzurPilot Runtime: %1$s</string>
+    <string name="proot_phase_updating">Hot-updating OAS…</string>
+    <string name="proot_phase_starting">Starting OAS service…</string>
+    <string name="proot_phase_failed">Failed to start OAS Runtime: %1$s</string>
 
     <!-- Home tab: run config + control panel + run log -->
     <string name="nav_hangar">Home</string>
@@ -242,9 +242,9 @@
     <string name="app_log_clear_title">Clear launcher logs</string>
     <string name="app_log_clear_message">Deletes only the app.log rolling files; session.log and crash records are kept. This cannot be undone.</string>
 
-    <!-- AzurPilot logs (rootfs/opt/azurpilot/log): error captures + daily logs -->
-    <string name="azurpilot_log_title">AzurPilot logs</string>
-    <string name="azurpilot_log_empty">No AzurPilot logs yet</string>
+    <!-- OAS logs (rootfs/opt/azurpilot/log): error captures + daily logs -->
+    <string name="azurpilot_log_title">OAS logs</string>
+    <string name="azurpilot_log_empty">No OAS logs yet</string>
     <string name="azurpilot_log_section_errors">Error records</string>
     <string name="azurpilot_log_section_daily">Daily logs</string>
     <string name="azurpilot_log_error_meta">%1$d files</string>
@@ -255,22 +255,22 @@
     <string name="log_tail_missing">The file no longer exists</string>
 
     <!-- Export -->
-    <string name="log_export_azurpilot_title">Export AzurPilot logs</string>
+    <string name="log_export_azurpilot_title">Export OAS logs</string>
     <string name="log_export_launcher_title">Export launcher logs</string>
     <string name="log_export_share">Share</string>
     <string name="log_export_save">Save to device</string>
     <string name="log_export_running">Packing…</string>
     <string name="log_export_failed">Export failed: nothing to export</string>
     <string name="log_export_saved">Saved as %1$s</string>
-    <string name="log_export_subject">AzurPilot for Android logs</string>
+    <string name="log_export_subject">OAS for Android logs</string>
 
     <!-- Settings "Logs" group entries -->
     <string name="settings_log_launcher_desc">View launcher run logs and crash records</string>
-    <string name="settings_log_azurpilot_desc">View AzurPilot daily logs and error captures</string>
-    <string name="settings_log_export_azurpilot_desc">Pack the last 7 days of AzurPilot logs and error records</string>
+    <string name="settings_log_azurpilot_desc">View OAS daily logs and error captures</string>
+    <string name="settings_log_export_azurpilot_desc">Pack the last 7 days of OAS logs and error records</string>
     <string name="settings_log_export_launcher_desc">Pack all launcher logs with device properties</string>
     <string name="settings_auto_clean_logs">Auto-clean logs</string>
-    <string name="settings_auto_clean_logs_desc">On cold start, deletes AzurPilot logs older than 7 days and truncates stale session logs</string>
+    <string name="settings_auto_clean_logs_desc">On cold start, deletes OAS logs older than 7 days and truncates stale session logs</string>
     <string name="dialog_disable_auto_clean_title">Disable auto-clean</string>
     <string name="dialog_disable_auto_clean_message">With auto-clean off, expired logs are never removed and may take up significant storage over time.</string>
 
@@ -302,7 +302,7 @@
     <string name="provision_subtitle">Local use requires about 1 GB of Runtime: the full APK unpacks it locally, and the slim APK uses your selected download source. Installation is needed only once.</string>
     <string name="provision_back_home">Back to home</string>
     <string name="home_runtime_title">Local Runtime is not installed</string>
-    <string name="home_runtime_description">Download Runtime to run locally. To connect to a remote AzurPilot, tap Bind at the top right. No download is needed.</string>
+    <string name="home_runtime_description">Download Runtime to run locally. To connect to a remote OAS, tap Bind at the top right. No download is needed.</string>
     <string name="home_runtime_download">Download Runtime</string>
     <string name="remote_pair_bind">Bind</string>
     <string name="provision_checking">Checking Runtime…</string>
@@ -318,7 +318,7 @@
     <string name="provision_source_cnb">CNB China (recommended)</string>
     <string name="provision_source_custom">Custom</string>
     <string name="provision_source_desc">Pick a built-in mirror or set a custom prefix in Settings; switching restarts the download right away</string>
-    <string name="app_update_title">AzurPilot for Android update</string>
+    <string name="app_update_title">OAS for Android update</string>
     <string name="app_update_message">App version %1$s is ready. Your app data and installed Runtime will be preserved.</string>
     <string name="app_update_downloading">Downloading the APK…</string>
     <string name="app_update_verifying">Verifying the APK…</string>
@@ -329,7 +329,7 @@
     <string name="gateway_startup_auto">Auto-start on launch</string>
     <string name="gateway_overview_empty">No scheduled tasks</string>
     <string name="gateway_overview_next">Next: %1$s · %2$s (%3$d total)</string>
-    <string name="settings_runtime_commit">AzurPilot commit</string>
+    <string name="settings_runtime_commit">OAS commit</string>
     <string name="settings_runtime_unknown">Unknown</string>
     <string name="settings_runtime_installed">Installed version</string>
     <string name="settings_runtime_latest">Latest version</string>
@@ -369,7 +369,7 @@
     <string name="settings_remote_state_unreachable">Runtime not ready</string>
     <string name="settings_info_copy">Copy</string>
     <string name="settings_info_copied">Copied to clipboard</string>
-    <!-- AzurPilot 原生界面（原 WebUI 的功能面） -->
+    <!-- OAS 原生界面（原 WebUI 的功能面） -->
     <string name="ap_section_overview">Overview</string>
     <string name="ap_section_config">Config</string>
     <string name="ap_section_logs">Logs</string>
@@ -381,7 +381,7 @@
     <string name="ap_refresh">Refresh</string>
     <string name="ap_run_now">Run now</string>
     <string name="ap_waiting_data">Loading…</string>
-    <string name="ap_connecting">Connecting to AzurPilot…</string>
+    <string name="ap_connecting">Connecting to OAS…</string>
     <string name="ap_runtime_idle">Runtime is not running</string>
     <string name="ap_open_in_browser">Open in browser</string>
     <string name="ap_status_running">Running</string>
@@ -418,7 +418,7 @@
     <string name="ap_instances_delete">Delete</string>
     <string name="ap_instances_delete_title">Delete instance %1$s?</string>
     <string name="ap_instances_delete_message">The config is moved to config/backup and can be restored by hand.</string>
-    <string name="ap_instances_empty_hint">Create an instance before running AzurPilot</string>
+    <string name="ap_instances_empty_hint">Create an instance before running OAS</string>
     <string name="ap_overview_scheduler">Scheduler</string>
     <string name="ap_overview_counts">Running %1$d · Pending %2$d · Waiting %3$d</string>
     <string name="ap_overview_revision">Config revision</string>
@@ -552,7 +552,7 @@
     <string name="ap_config_run_tool">Run tool</string>
     <string name="ap_startup_title">Startup</string>
     <string name="ap_startup_autorun">Run on startup</string>
-    <string name="ap_startup_autorun_help">Runs the current instance whenever AzurPilot starts.</string>
+    <string name="ap_startup_autorun_help">Runs the current instance whenever OAS starts.</string>
     <string name="ap_startup_remember">Remember run state</string>
     <string name="ap_startup_remember_help">If enabled, the instance resumes on next start when it was running at exit, and stays stopped otherwise.</string>
     <string name="ap_tool_logs">Run log</string>
@@ -606,9 +606,9 @@
     <string name="settings_keepalive_status_need_accessibility">Accessibility Not Enabled</string>
 
     <!-- Home screen widgets -->
-    <string name="widget_control_name">AzurPilot Control Panel</string>
+    <string name="widget_control_name">OAS Control Panel</string>
     <string name="widget_control_description">View runner status, current task and toggle quickly from home screen</string>
-    <string name="widget_quick_name">AzurPilot Quick Switch</string>
+    <string name="widget_quick_name">OAS Quick Switch</string>
     <string name="widget_quick_description">Compact switch on home screen to start or stop runner with one tap</string>
     <string name="widget_action_start">Start</string>
     <string name="widget_action_stop">Stop</string>
@@ -643,7 +643,7 @@
     <string name="settings_app_lock_title">App Lock Protection</string>
     <string name="settings_app_lock_desc">Require system lock (PIN/fingerprint/face) on launch and resume; bypassed if no screen lock is set.</string>
     <string name="settings_app_lock_no_lock_hint">(No screen lock set on device, currently bypassed)</string>
-    <string name="auth_prompt_title_app">Unlock to access AzurPilot</string>
+    <string name="auth_prompt_title_app">Unlock to access OAS</string>
     <string name="auth_prompt_title_disable">Disable App Lock</string>
     <string name="auth_prompt_subtitle">Use screen lock or biometrics to verify</string>
     <string name="app_lock_title">App Locked</string>
@@ -727,7 +727,7 @@
     <string name="ocr_refresh">Refresh status</string>
     <string name="ocr_test_model">Test model</string>
     <string name="ocr_test_hint">Compare model output and timing with a bundled digit image, then check AP recognition calls. Testing may take a few minutes.</string>
-    <string name="ocr_start_ap_hint">Start AzurPilot before testing to verify AP calls. When stopped, only the bundled model is tested.</string>
+    <string name="ocr_start_ap_hint">Start OAS before testing to verify AP calls. When stopped, only the bundled model is tested.</string>
     <string name="ocr_test">Run test</string>
     <string name="ocr_testing">Testing…</string>
     <string name="ocr_model_test_passed">Model test passed</string>
@@ -831,12 +831,12 @@
     <string name="home_wait_button">Please wait</string>
     <string name="home_tasks_title">Recent tasks</string>
     <string name="home_tasks_collapse">Show less</string>
-    <string name="home_needs_binding_title">No AzurPilot selected</string>
-    <string name="home_needs_binding_description">Use Bind in the top-right to select a saved device or bind AzurPilot.</string>
-    <string name="home_remote_offline_title">AzurPilot is offline</string>
-    <string name="home_remote_offline_description">Reconnecting. Make sure AzurPilot is running and online.</string>
+    <string name="home_needs_binding_title">No OAS selected</string>
+    <string name="home_needs_binding_description">Use Bind in the top-right to select a saved device or bind OAS.</string>
+    <string name="home_remote_offline_title">OAS is offline</string>
+    <string name="home_remote_offline_description">Reconnecting. Make sure OAS is running and online.</string>
     <string name="home_remote_connecting_description">Establishing the remote connection. Direct and P2P routes are chosen automatically.</string>
-    <string name="home_remote_no_instance_description">Create or select a configuration in AzurPilot before starting.</string>
+    <string name="home_remote_no_instance_description">Create or select a configuration in OAS before starting.</string>
     <string name="home_runtime_start_description">Download Runtime to start tasks on this device.</string>
     <string name="home_task_schedule">%1$s · %2$s</string>
     <string name="home_tasks_view_all">View all</string>
@@ -855,7 +855,7 @@
     <string name="home_needs_install_title">Shizuku required</string>
     <string name="home_needs_install_description">Install and start Shizuku before controlling the device.</string>
     <string name="home_needs_auth_title">Permission required</string>
-    <string name="home_needs_auth_description">Allow AzurPilot to control your device to continue.</string>
+    <string name="home_needs_auth_description">Allow OAS to control your device to continue.</string>
     <string name="home_needs_connection_title">Device control disconnected</string>
     <string name="home_needs_connection_description">Permission may be granted, but device control is not connected.</string>
     <string name="home_open_shizuku">Activate embedded Shizuku</string>
@@ -946,7 +946,7 @@
     <string name="settings_reopen_oobe">Setup wizard</string>
     <string name="settings_reopen_oobe_summary">Revisit the initial setup wizard and beginner guide</string>
 
-    <string name="oobe_welcome_title">Welcome to\nAzurPilot</string>
+    <string name="oobe_welcome_title">Welcome to\nOAS</string>
     <string name="oobe_welcome_subtitle">Let’s set up a few basics.</string>
     <string name="oobe_welcome_features_title">Basic features</string>
     <string name="oobe_welcome_feature_local">Local operation: tasks and configuration are stored on this device.</string>
@@ -1056,4 +1056,113 @@
     <string name="ap_flow_sankey">Resource flows</string>
     <string name="ap_flow_stock">From stock</string>
     <string name="ap_flow_balance">Net surplus</string>
+
+    <!-- OAS Console & WebUI -->
+    <string name="log_export_oas_title">Export OAS logs</string>
+    <string name="nav_oas">Scheduler</string>
+    <string name="oas_cancel">Cancel</string>
+    <string name="oas_category_all">All</string>
+    <string name="oas_config_delete">Delete</string>
+    <string name="oas_config_delete_message">This removes config %1$s and all of its task settings; a running scheduler stops first.</string>
+    <string name="oas_config_delete_title">Delete config</string>
+    <string name="oas_config_empty">No config available yet</string>
+    <string name="oas_config_label">Config</string>
+    <string name="oas_config_new">New</string>
+    <string name="oas_config_pick">Pick a config</string>
+    <string name="oas_config_refresh">Refresh</string>
+    <string name="oas_config_rename">Rename</string>
+    <string name="oas_config_rename_hint">New config name</string>
+    <string name="oas_config_rename_title">Rename config</string>
+    <string name="oas_config_running">Running</string>
+    <string name="oas_config_switch">Switch</string>
+    <string name="oas_connecting">Connecting to OAS…</string>
+    <string name="oas_console_title">Scheduler</string>
+    <string name="oas_current_task">Current task: %1$s</string>
+    <string name="oas_current_task_row">Current task: %1$s</string>
+    <string name="oas_enabled_count">%1$d enabled</string>
+    <string name="oas_error_report_export">Export error report</string>
+    <string name="oas_error_report_failed">Failed to export the error report</string>
+    <string name="oas_error_report_subject">OAS error report</string>
+    <string name="oas_error_summary_config">Config</string>
+    <string name="oas_error_summary_task">Task</string>
+    <string name="oas_error_summary_truncated">Log truncated; the last task cannot be confirmed</string>
+    <string name="oas_error_summary_type">Error type</string>
+    <string name="oas_error_unknown_config">Unconfirmed</string>
+    <string name="oas_error_unknown_task">Unknown task</string>
+    <string name="oas_error_unknown_type">Unknown error</string>
+    <string name="oas_events_empty">No stats yet. Run OAS and today\'s numbers will show up here.</string>
+    <string name="oas_events_hint">Same data as the OASX stats page: today\'s runtime, task runs, and battles, with cooperation events listed at the bottom.</string>
+    <string name="oas_events_title">Stats</string>
+    <string name="oas_failed">Action failed: %1$s</string>
+    <string name="oas_log_autoscroll">Auto-scroll</string>
+    <string name="oas_log_clear">Clear screen</string>
+    <string name="oas_log_copy">Copy all</string>
+    <string name="oas_log_open">Open full log</string>
+    <string name="oas_log_saved">Error scenes &amp; history</string>
+    <string name="oas_log_share">Share log</string>
+    <string name="oas_log_share_failed">Share failed</string>
+    <string name="oas_log_title">Run log</string>
+    <string name="oas_next_run">Next run: %1$s</string>
+    <string name="oas_next_task">Next up: %1$s</string>
+    <string name="oas_next_task_row">Next task: %1$s</string>
+    <string name="oas_no_pending">No pending task</string>
+    <string name="oas_offline">OAS not responding: %1$s</string>
+    <string name="oas_offline_reconnecting">Connection lost; reconnecting…</string>
+    <string name="oas_open">Open</string>
+    <string name="oas_run_now">Run now</string>
+    <string name="oas_runner_log_empty">No OAS logs yet</string>
+    <string name="oas_runner_log_error_meta">%1$d files</string>
+    <string name="oas_runner_log_error_meta_script">%1$s · %2$d files</string>
+    <string name="oas_runner_log_section_daily">Daily logs</string>
+    <string name="oas_runner_log_section_errors">Error records</string>
+    <string name="oas_runner_log_title">OAS logs</string>
+    <string name="oas_runtime_idle">The container is not ready yet; start it first</string>
+    <string name="oas_runtime_reinstall">Reinstall container</string>
+    <string name="oas_runtime_reinstall_busy">Reinstalling the container…</string>
+    <string name="oas_runtime_reinstall_hint">Re-extracts the image bundled in the app; your configuration and logs are kept. Use it when a new app build did not bring the new container.</string>
+    <string name="oas_save">Save</string>
+    <string name="oas_saved">Saved</string>
+    <string name="oas_scheduler_running">Scheduler running</string>
+    <string name="oas_scheduler_start">Start scheduler</string>
+    <string name="oas_scheduler_stop">Stop scheduler</string>
+    <string name="oas_scheduler_stopped">Scheduler stopped</string>
+    <string name="oas_script_settings">Script and global settings</string>
+    <string name="oas_stats_battles">Battles</string>
+    <string name="oas_stats_battles_fmt">%1$d battles</string>
+    <string name="oas_stats_kind_cooperation">Cooperation</string>
+    <string name="oas_stats_runs_fmt">%1$d runs</string>
+    <string name="oas_stats_runtime">Runtime</string>
+    <string name="oas_stats_section_events">Cooperation events</string>
+    <string name="oas_stats_section_tasks">Tasks</string>
+    <string name="oas_stats_tasks">Task runs</string>
+    <string name="oas_task_config">Task settings</string>
+    <string name="oas_task_config_empty">This task has no editable setting</string>
+    <string name="oas_task_list">Tasks</string>
+    <string name="oas_task_none">No tasks queued</string>
+    <string name="oas_task_row">Tasks: %1$s</string>
+    <string name="oas_time_picker_title">Pick time</string>
+    <string name="oas_wait_now">Wait now</string>
+    <string name="overlay_oas_crashed">Session interrupted: %1$s</string>
+    <string name="overlay_oas_hint">Frequent actions live here; full configuration is in the in-app OAS console</string>
+    <string name="overlay_oas_log_empty">No logs yet</string>
+    <string name="overlay_oas_preparing">Preparing · %1$s</string>
+    <string name="overlay_oas_preparing_generic">Preparing…</string>
+    <string name="overlay_oas_running">Running</string>
+    <string name="overlay_oas_session_failed">Session error: %1$s</string>
+    <string name="overlay_oas_start">Start</string>
+    <string name="overlay_oas_status">OAS: %1$s</string>
+    <string name="overlay_oas_stop">Stop</string>
+    <string name="overlay_oas_stopped">Stopped</string>
+    <string name="overlay_oas_unreachable">Not ready</string>
+    <string name="overlay_oas_unresponsive">Not responding (may have exited)</string>
+    <string name="settings_log_export_oas_desc">Pack the last 7 days of OAS logs and error records</string>
+    <string name="settings_log_oas_desc">View OAS daily logs and error captures</string>
+    <string name="settings_oas_restart">Restart OAS</string>
+    <string name="settings_oas_restart_desc">Restarts the whole OAS Python process; the container stays up, but running tasks stop. Use it after deploy-config edits or hot updates.</string>
+    <string name="settings_web_console_update">Update web console</string>
+    <string name="settings_web_console_update_desc">Downloads the latest web bundle from the OASX rolling release and swaps it into /gui (a dozen MB); refresh the browser afterwards, no restart needed.</string>
+    <string name="settings_web_console_update_done">Web console updated; refresh your browser</string>
+    <string name="settings_web_console_update_downloading">Downloading %1$s</string>
+    <string name="settings_web_console_update_extracting">Replacing web directory…</string>
+    <string name="settings_web_console_update_failed">Update failed: %1$s</string>
 </resources>

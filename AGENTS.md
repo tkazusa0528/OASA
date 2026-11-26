@@ -5,7 +5,7 @@
 An Android host app (Kotlin / Jetpack Compose) that bundles a PRoot-based Ubuntu
 24.04 runtime to run [AzurPilot](https://github.com/wess09/AzurPilot) — a game
 automation tool — entirely on-device, without a PC or root access.
-License: AGPL-3.0. Package: `com.azurpilot.ghio`.
+License: AGPL-3.0. Package: `com.oas.ghio`.
 
 ## Repository layout
 
@@ -25,7 +25,7 @@ License: AGPL-3.0. Package: `com.azurpilot.ghio`.
 | `spike/` | Proof-of-concept experiments (outputs not committed) |
 | `handoff/` | Session handoff notes; only `latest.md` is tracked |
 
-### Key source packages (`app/app/…/com/azurpilot/ghio/`)
+### Key source packages (`app/app/…/com/oas/ghio/`)
 
 `auth` · `bridge` · `config` · `constant` · `di` · `domain` · `i18n` ·
 `keepalive` · `log` · `overlay` · `privileged` · `proot` · `provision` ·

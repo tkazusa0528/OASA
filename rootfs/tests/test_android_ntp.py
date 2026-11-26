@@ -176,7 +176,7 @@ class TestAndroidNtpIntegration(unittest.TestCase):
 
     def test_packaging_sync_and_build_smoke(self):
         for rel in ('rootfs/build/build-azurpilot.sh', 'app/app/build.gradle.kts',
-                    'app/app/src/main/kotlin/com/azurpilot/ghio/proot/ProotHost.kt'):
+                    'app/app/src/main/kotlin/com/oas/ghio/proot/ProotHost.kt'):
             self.assertIn('android_ntp.py', (ROOT / rel).read_text(encoding='utf-8'))
         self.assertIn('NTP_ADAPTER_OK', (ROOT / 'rootfs/build/build-azurpilot.sh').read_text(encoding='utf-8'))
 

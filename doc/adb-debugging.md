@@ -5,14 +5,14 @@
 ### 无界面调用
 
 App 内置 `content://<applicationId>.debug` 诊断入口，Debug 和 Release 包均可用。
-标准包名为 `com.azurpilot.ghio`。连接并授权 ADB 后，命令会启动 App 主进程，不打开
+标准包名为 `com.oas.ghio`。连接并授权 ADB 后，命令会启动 App 主进程，不打开
 Activity，也不需要读取控制口令、root 或 Shizuku。OCR 命令沿用应用和 AP 同用的
 认证回环接口，推理仍在独立 `:ocr` 进程中执行。
 
 ```bash
-adb shell content call --uri content://com.azurpilot.ghio.debug --method help
-adb shell content call --uri content://com.azurpilot.ghio.debug --method ocr-status
-adb shell content call --uri content://com.azurpilot.ghio.debug --method ocr-test-all
+adb shell content call --uri content://com.oas.ghio.debug --method help
+adb shell content call --uri content://com.oas.ghio.debug --method ocr-status
+adb shell content call --uri content://com.oas.ghio.debug --method ocr-test-all
 ```
 
 命令同步等待结果。JSON 位于返回 Bundle 的 `json` 字段；`ok=true` 只表示诊断命令
@@ -104,14 +104,14 @@ NCNN 配置在 Android 转接宿主；动态尺寸使用 LiteRT CPU。未知模�
 ### Headless calls
 
 Both Debug and Release APKs include `content://<applicationId>.debug`; the standard package
-is `com.azurpilot.ghio`. Once ADB is connected and authorized, commands start the main app
+is `com.oas.ghio`. Once ADB is connected and authorized, commands start the main app
 process without an Activity, reading control tokens, root, or Shizuku. OCR commands use the
 same authenticated loopback API as the app and AP, with inference isolated in `:ocr`.
 
 ```bash
-adb shell content call --uri content://com.azurpilot.ghio.debug --method help
-adb shell content call --uri content://com.azurpilot.ghio.debug --method ocr-status
-adb shell content call --uri content://com.azurpilot.ghio.debug --method ocr-test-all
+adb shell content call --uri content://com.oas.ghio.debug --method help
+adb shell content call --uri content://com.oas.ghio.debug --method ocr-status
+adb shell content call --uri content://com.oas.ghio.debug --method ocr-test-all
 ```
 
 Calls wait synchronously and return JSON in the Bundle's `json` field. `ok=true` means the
