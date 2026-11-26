@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.view.Display
 import com.oas.ghio.AppDispatchers
 import com.oas.ghio.BuildConfig
+import com.oas.ghio.bridge.InputControlUtils
 import com.oas.ghio.constant.DefaultDisplayConfig
 import com.oas.ghio.third.FakeContext
 import com.oas.ghio.third.Ln
@@ -166,6 +167,21 @@ object SdkTaskRepatriator {
     }
 
     /**
+     * 新一轮游戏启动时清掉主屏同包旧见记录与搬移计数，确保二段跳复用已有主屏 Task 时也能立即触发搬回虚拟屏。
+     */
+    fun onTargetLaunched(pkg: String) {
+        if (pkg.isBlank()) return
+        scope.launch {
+            val staleIds = seen.filterValues { it == pkg }.keys.toList()
+            staleIds.forEach { id ->
+                seen.remove(id)
+                movedCount.remove(id)
+            }
+            movedCount.clear()
+        }
+    }
+
+    /**
      * 单拍：虚拟屏不在或快照失败时静默等下一拍；基线未建立则先记录存量任务。
      * 游戏任务不在虚拟屏上（未启动 / 已死）时不做任何搬移。
      */
@@ -188,23 +204,21 @@ object SdkTaskRepatriator {
         }
 
         val target = ActivityUtils.lastLaunchedPackage
-        val gameOnVirtualDisplay = target != null &&
-                tasks.any { it.displayId == displayId && it.topPackage == target }
+        val gameRunningAnywhere = target != null && tasks.any { it.topPackage == target }
         for (task in onPrimary) {
             val pkg = task.topPackage
             val prev = seen.put(task.taskId, pkg)
-            // 出现判定：新任务、换了顶层包，或是被我们搬回后又被 ROM 重定向回主屏
-            // Appeared: a new task, a top-package change, or a moved task the ROM sent back
-            val appeared = prev == null || (pkg != null && pkg != prev) || task.taskId in movedCount
+            val isTargetGame = target != null && pkg == target
+            // 目标游戏本体绝不应留在主屏（例如阴阳师 tag0 -> Client 二段跳落回主屏时，虚拟屏此刻恰好为 0 任务）
+            val appeared = isTargetGame || prev == null || (pkg != null && pkg != prev) || task.taskId in movedCount
             if (!appeared) continue
-            if (pkg == null || !gameOnVirtualDisplay || !qualifies(pkg, target)) {
+            val allowed = if (isTargetGame) true else (gameRunningAnywhere && pkg != null && qualifies(pkg, target))
+            if (pkg == null || !allowed) {
                 Ln.d("SdkTaskRepatriator: task ${task.taskId} ($pkg) on the primary display, ignored")
                 continue
             }
             val attempts = movedCount.getOrDefault(task.taskId, 0)
             if (attempts >= MAX_MOVES_PER_TASK) {
-                // 放手即清计数：留着会因「taskId in movedCount」每拍都判成新出现而刷屏；
-                // 顶层包再变（任务里换了新页）时仍会经 appeared 重新进来重新计数
                 movedCount.remove(task.taskId)
                 Ln.w(
                     "SdkTaskRepatriator: task $pkg (id=${task.taskId}) returned to the primary " +
@@ -214,11 +228,12 @@ object SdkTaskRepatriator {
             }
             Ln.w(
                 "SdkTaskRepatriator: SDK/game task $pkg (id=${task.taskId}) appeared on the " +
-                "primary display while the game runs on the virtual display, moving it back " +
+                "primary display, moving to virtual display $displayId " +
                 "(attempt ${attempts + 1}/$MAX_MOVES_PER_TASK)"
             )
             if (runCatching { ActivityUtils.moveTaskById(task.taskId, displayId) }.getOrDefault(false)) {
                 movedCount[task.taskId] = attempts + 1
+                runCatching { InputControlUtils.requestFocus(displayId) }
             } else {
                 Ln.e("SdkTaskRepatriator: failed to move task ${task.taskId} ($pkg) to display $displayId")
             }

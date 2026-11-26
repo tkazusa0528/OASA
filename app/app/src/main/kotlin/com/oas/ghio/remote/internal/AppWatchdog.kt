@@ -76,7 +76,7 @@ object AppWatchdog {
     private const val POLL_INTERVAL_MS = 5000L
 
     /** 离屏宽限期：短暂离屏不立即拉回，先给系统自己回正的机会 / Off-screen grace: a brief absence is not yanked back immediately, giving the system a chance to settle on its own */
-    private const val REPIN_GRACE_MS = 5000L
+    private const val REPIN_GRACE_MS = 1000L
 
     /** 拉回重试上限，超限上报 DISPLAY_DRIFT / Repin attempt cap; exceeding it raises DISPLAY_DRIFT */
     private const val MAX_REPIN_ATTEMPTS = 3
@@ -162,6 +162,25 @@ object AppWatchdog {
         job?.cancel()
         job = null
         _state.value = STATE_IDLE
+    }
+
+    /**
+     * 由桥接启动入口直接登记目标包名，避免二段跳启动（如阴阳师 tag0 -> Client）在 5s 轮询间隙跳回主屏导致漏检。
+     */
+    fun registerTarget(pkg: String) {
+        if (pkg.isBlank()) return
+        if (targetPackage != pkg) {
+            Ln.i("AppWatchdog: target registered from bridge: $pkg")
+            lastFrameCount = 0L
+            stallTicks = 0
+            kickCooldownTicks = 0
+            stallKickAttempts = 0
+        }
+        targetPackage = pkg
+        driftFirstSeenMs = 0L
+        driftRepinAttempts = 0
+        driftNotified = false
+        diedNotified = false
     }
 
     /**

@@ -269,14 +269,24 @@ object BridgeServer {
                 "equipment_code_input" -> handleEquipmentCodeInput(request, ::reply)
                 "shell" -> handleShell(request, ::reply)
                 "app_prepare" -> DEVICE_LOCK.withLock {
-                    GameResolutionController.prepare(
-                        request.getString("package"), request.getInt("displayId")
-                    )
+                    val pkg = ActivityUtils.packageNameOf(request.getString("package"))
+                    val displayId = request.getInt("displayId")
+                    GameResolutionController.prepare(pkg, displayId)
+                    if (pkg.isNotBlank()) {
+                        ActivityUtils.lastLaunchedPackage = pkg
+                        AppWatchdog.registerTarget(pkg)
+                        SdkTaskRepatriator.onTargetLaunched(pkg)
+                    }
                     reply(ok())
                 }
                 "app_focus" -> DEVICE_LOCK.withLock {
                     val packageName = request.getString("package")
                     val displayId = request.getInt("displayId")
+                    val pkg = ActivityUtils.packageNameOf(packageName)
+                    if (pkg.isNotBlank()) {
+                        ActivityUtils.lastLaunchedPackage = pkg
+                        AppWatchdog.registerTarget(pkg)
+                    }
                     if (packageName.isBlank() ||
                         !ActivityUtils.focusAppOnDisplay(packageName, displayId)
                     ) {
@@ -375,11 +385,24 @@ object BridgeServer {
     private fun downWithRetry(x: Int, y: Int, displayId: Int): Boolean {
         val deadline = SystemClock.uptimeMillis() + DOWN_RETRY_BUDGET_MS
         var attempts = 0
+        var repinned = false
         while (true) {
             attempts++
             if (InputControlUtils.down(x, y, 0, displayId)) {
                 if (attempts > 1) Ln.w("$TAG: touch down ok after $attempts attempts (window-register race absorbed)")
                 return true
+            }
+            if (!repinned) {
+                val target = ActivityUtils.lastLaunchedPackage
+                if (!target.isNullOrBlank() && !ActivityUtils.isAppOnDisplay(target, displayId)) {
+                    Ln.w("$TAG: touch down found $target off display $displayId, moving back immediately")
+                    if (ActivityUtils.moveAppTaskToDisplay(target, displayId)) {
+                        repinned = true
+                        Thread.sleep(150L)
+                        InputControlUtils.requestFocus(displayId)
+                        continue
+                    }
+                }
             }
             val remaining = deadline - SystemClock.uptimeMillis()
             if (remaining <= 0) {

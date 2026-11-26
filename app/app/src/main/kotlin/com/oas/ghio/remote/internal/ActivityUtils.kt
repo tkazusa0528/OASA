@@ -252,7 +252,8 @@ object ActivityUtils {
                 return@synchronized false
             }
             val target = packageNameOf(packageName)
-            val deadline = SystemClock.uptimeMillis() + 3_000L
+            var moveAttempts = 0
+            val deadline = SystemClock.uptimeMillis() + APP_PIN_TIMEOUT_MS
             do {
                 if (getTopPackageOnDisplay(displayId) == target &&
                     InputControlUtils.requestFocus(displayId)
@@ -260,7 +261,18 @@ object ActivityUtils {
                     Ln.i("focusAppOnDisplay: focused $target on display $displayId")
                     return@synchronized true
                 }
-                SystemClock.sleep(100L)
+                if (moveAttempts < 3) {
+                    val curDisplay = getAppDisplayId(target)
+                    if (curDisplay != null && curDisplay >= 0 && curDisplay != displayId) {
+                        Ln.w("focusAppOnDisplay: $target landed on display $curDisplay, moving to $displayId (${moveAttempts + 1}/3)")
+                        if (moveAppTaskToDisplay(target, displayId)) {
+                            moveAttempts++
+                            SystemClock.sleep(300L)
+                            continue
+                        }
+                    }
+                }
+                SystemClock.sleep(150L)
             } while (SystemClock.uptimeMillis() < deadline)
             Ln.w("focusAppOnDisplay: no ready window for $target on display $displayId")
             false
@@ -422,7 +434,8 @@ object ActivityUtils {
     )
 
     /** 隐藏 API 搬任务，失败再试 am 命令 / Moves the task via the hidden API, falling back to the am command */
-    private fun moveAppTaskToDisplay(packageName: String, displayId: Int): Boolean {
+    @JvmStatic
+    fun moveAppTaskToDisplay(packageName: String, displayId: Int): Boolean {
         val task = runCatching { findRecentTask(packageName) }.getOrNull() ?: run {
             Ln.w("moveAppTaskToDisplay: no running task of $packageName")
             return false
