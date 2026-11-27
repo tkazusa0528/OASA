@@ -228,8 +228,9 @@ object BridgeServer {
             }
         } catch (e: IOException) {
             Ln.w("$TAG: client #$clientNo error: ${e.message}")
-        } catch (e: Exception) {
-            // 特权进程里线程未捕获异常会杀整个进程，兜底不能不写
+        } catch (e: Throwable) {
+            if (e is OutOfMemoryError) throw e
+            // 特权进程里线程未捕获异常（含隐藏 API 反射抛出的 AssertionError / LinkageError）会杀整个进程
             Ln.e("$TAG: client #$clientNo unexpected error", e)
         } finally {
             Ln.i("$TAG: client #$clientNo disconnected")
@@ -271,12 +272,12 @@ object BridgeServer {
                 "app_prepare" -> DEVICE_LOCK.withLock {
                     val pkg = ActivityUtils.packageNameOf(request.getString("package"))
                     val displayId = request.getInt("displayId")
-                    GameResolutionController.prepare(pkg, displayId)
-                    if (pkg.isNotBlank()) {
+                    if (pkg.isNotBlank() && displayId > 0) {
                         ActivityUtils.lastLaunchedPackage = pkg
                         AppWatchdog.registerTarget(pkg)
                         SdkTaskRepatriator.onTargetLaunched(pkg)
                     }
+                    GameResolutionController.prepare(pkg, displayId)
                     reply(ok())
                 }
                 "app_focus" -> DEVICE_LOCK.withLock {
@@ -297,8 +298,9 @@ object BridgeServer {
                 }
                 else -> reply(err(if (method == null) "unknown method: None" else "unknown method: '$method'"))
             }
-        } catch (e: Exception) {
-            // 单请求失败不能拖垮服务：记日志 + 错误帧，连接保持
+        } catch (e: Throwable) {
+            if (e is OutOfMemoryError) throw e
+            // 单请求失败（含 OEM ROM 隐藏 API 抛出的 AssertionError / NoSuchMethodError）不能拖垮特权进程
             Ln.e("$TAG: request '$method' failed", e)
             runCatching { reply(err(e.message ?: e.toString())) }
         }

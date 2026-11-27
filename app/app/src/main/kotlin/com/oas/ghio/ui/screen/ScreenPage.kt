@@ -238,7 +238,12 @@ fun ScreenPage(
                                             texture: android.graphics.SurfaceTexture,
                                             width: Int,
                                             height: Int,
-                                        ) = Unit
+                                        ) {
+                                            texture.setDefaultBufferSize(
+                                                DefaultDisplayConfig.WIDTH,
+                                                DefaultDisplayConfig.HEIGHT,
+                                            )
+                                        }
 
                                         override fun onSurfaceTextureUpdated(
                                             texture: android.graphics.SurfaceTexture

@@ -130,19 +130,17 @@ object ShizukuRemoteServiceConnector : RemoteServiceConnectorBackend {
     }
 
     /**
-     * 组装 user service 参数：进程名带 `service` 后缀、非守护、debuggable 与
-     * BuildConfig 对齐；同版 App 重开复用存活服务，升级后由 version 变化替换旧进程。
-     *
-     * Assembles the user-service args: a `service` suffix on the process name,
-     * non-daemon and debuggable matching BuildConfig. Reopening the same app version reuses a
-     * surviving service; an app upgrade changes the version and replaces the old process.
+     * 组装 user service 参数：进程名带 `service` 后缀、开启守护模式、debuggable 与
+     * BuildConfig 对齐。真机拉起大型游戏（如阴阳师）时宿主 App 被挤入后台，ROM 冻结或回收
+     * 绑定回调时 daemon(false) 会让 Shizuku 直接销毁 `:service` 进程；开启 daemon(true) 保活，
+     * 主动解绑仍经 unbindUserService(..., remove=true) 销毁，宿主死亡由 RemoteService 心跳看门狗兜底。
      */
     private fun createServiceArgs(): Shizuku.UserServiceArgs {
         return Shizuku.UserServiceArgs(
             ComponentName(BuildConfig.APPLICATION_ID, RemoteServiceImpl::class.java.name)
         ).apply {
             processNameSuffix("service")
-            daemon(false)
+            daemon(true)
             tag(serviceTag)
             version(BuildConfig.VERSION_CODE)
             debuggable(BuildConfig.DEBUG)

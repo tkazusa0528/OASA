@@ -65,6 +65,10 @@ class HostState internal constructor(
     // Prevent repeated backend churn when a vendor ROM cannot create a display
     // even after a Root retry. The user can still select a backend manually.
     private var rootFallbackAttempted = false
+    @Volatile
+    private var backgroundSessionWanted = false
+    @Volatile
+    private var recoveringService = false
     private val pingSeq = AtomicInteger(0)
 
     /**
@@ -85,6 +89,26 @@ class HostState internal constructor(
                             it.bridgeReachable
                         } else false,
                     )
+                }
+                if (state == PrivilegedServiceState.Died &&
+                    backgroundSessionWanted &&
+                    _snapshot.value.runMode == RunMode.BACKGROUND &&
+                    !recoveringService
+                ) {
+                    recoveringService = true
+                    scope.launch(AppDispatchers.IO) {
+                        try {
+                            Timber.w("Privileged service died during active background session; auto-recovering...")
+                            delay(600L)
+                            if (backgroundSessionWanted && _snapshot.value.runMode == RunMode.BACKGROUND) {
+                                ensureEnvironmentStarted()
+                            }
+                        } catch (e: Exception) {
+                            Timber.w(e, "Auto-recovery of privileged service failed")
+                        } finally {
+                            recoveringService = false
+                        }
+                    }
                 }
             }
         }
@@ -190,14 +214,18 @@ class HostState internal constructor(
             return
         }
         Timber.i("Environment started, displayId=%s", displayId)
+        backgroundSessionWanted = true
         _snapshot.update { it.copy(vdDisplayId = displayId, environmentIssue = null) }
         RunForegroundService.start(context)
     }
 
     private fun syncMode(mode: RunMode) {
         if (_snapshot.value.runMode == mode) return
-        if (mode == RunMode.FOREGROUND && _snapshot.value.vdDisplayId != DefaultDisplayConfig.DISPLAY_NONE) {
-            stopVirtualDisplay()
+        if (mode == RunMode.FOREGROUND) {
+            backgroundSessionWanted = false
+            if (_snapshot.value.vdDisplayId != DefaultDisplayConfig.DISPLAY_NONE) {
+                stopVirtualDisplay()
+            }
         }
         _snapshot.update { it.copy(runMode = mode, bridgeReachable = false, environmentIssue = null) }
     }
@@ -293,6 +321,7 @@ class HostState internal constructor(
      */
     suspend fun stopEnvironment() {
         envMutex.withLock {
+            backgroundSessionWanted = false
             if (_snapshot.value.runMode == RunMode.BACKGROUND) stopVirtualDisplay()
         }
     }

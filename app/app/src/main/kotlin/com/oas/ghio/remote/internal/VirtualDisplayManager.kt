@@ -211,6 +211,7 @@ object VirtualDisplayManager {
      */
     private fun startInternal(): Int {
         try {
+            check(NativeBridgeLib.LOADED) { "Native bridge library is not loaded" }
             // 释放失败时保留的旧屏必须先清理，不能被新引用覆盖。
             if (virtualDisplay.get() != null || capturerOwned) releaseResources()
             val cfg = config.get().copy(dpi = resolveDpi(requestedDpi.get()))
@@ -229,7 +230,7 @@ object VirtualDisplayManager {
             state.set(STATE_IDLE)
             runCatching { releaseResources() }
                 .onFailure { Ln.e("VirtualDisplayManager start cleanup failed", it) }
-            if (e is Error) throw e
+            if (e is OutOfMemoryError) throw e
             return DISPLAY_NONE
         }
     }

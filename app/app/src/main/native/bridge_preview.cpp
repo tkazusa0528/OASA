@@ -14,6 +14,7 @@
 #include <android/native_window_jni.h>
 #include <media/NdkImage.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -84,16 +85,22 @@ static void RenderPreview(AImage *image, ANativeWindow *window) {
     if (ANativeWindow_lock(window, &out, nullptr) != 0 || !out.bits) {
         return;
     }
+    if (out.width <= 0 || out.height <= 0 || out.stride < out.width) {
+        ANativeWindow_unlockAndPost(window);
+        return;
+    }
 
     auto *dstBase = static_cast<uint8_t *>(out.bits);
     const int dstRowStride = out.stride * 4;
-    for (int y = 0; y < height; ++y) {
+    const int copyWidth = std::min<int>(width, out.width);
+    const int copyHeight = std::min<int>(height, out.height);
+    for (int y = 0; y < copyHeight; ++y) {
         const uint8_t *src = data + static_cast<size_t>(y) * rowStride;
         uint8_t *dst = dstBase + static_cast<size_t>(y) * dstRowStride;
         if (pixelStride == 4) {
-            memcpy(dst, src, static_cast<size_t>(width) * 4);
+            memcpy(dst, src, static_cast<size_t>(copyWidth) * 4);
         } else {
-            for (int x = 0; x < width; ++x) {
+            for (int x = 0; x < copyWidth; ++x) {
                 const uint8_t *pixel = src + static_cast<size_t>(x) * pixelStride;
                 dst[x * 4] = pixel[0];
                 dst[x * 4 + 1] = pixel[1];
