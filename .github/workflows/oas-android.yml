@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       build_mode:
-        description: "Build mode: slim (~30MB shell update, 2-3 min) or full (rebuild arm64-v8a rootfs + full/update APKs)"
+        description: "Build mode: slim (~30MB shell update, 2-3 min) or full (build both native rootfs + ARM64 full/universal update APKs)"
         required: false
         default: slim
         type: choice
@@ -230,7 +230,7 @@ jobs:
           rm -f app/src/main/assets/rootfs/rootfs.tar.xz app/src/main/assets/rootfs/BUILD_MANIFEST
           ./gradlew :app:assembleRelease -Pazurpilot.slimApk=true "${gradle_args[@]}"
           cp app/build/outputs/apk/release/*.apk "../dist/oas-android-update.apk"
-          python3 scripts/check_apk_runtime_arch.py ../dist/oas-android-update.apk --abis arm64-v8a x86_64
+          python3 scripts/record_apk_artifact.py ../dist/oas-android-update.apk --abis arm64-v8a x86_64 --mode Slim --variant release --output ../dist/oas-android-update.build.json
 
           # full 模式同步产出 ~374MB 首装离线完整包 + 独立环境归档
           if [[ "$BUILD_MODE" == "full" ]]; then
@@ -240,7 +240,7 @@ jobs:
             cp app/build/outputs/apk/release/*.apk "../dist/oas-android-arm64-v8a.apk"
             cp "../.tmp/oas-artifact/arm64-v8a/rootfs.tar.xz" "../dist/rootfs-arm64-v8a.tar.xz"
             cp "../.tmp/oas-artifact/arm64-v8a/BUILD_MANIFEST" "../dist/BUILD_MANIFEST"
-            python3 scripts/check_apk_runtime_arch.py ../dist/oas-android-arm64-v8a.apk --abis arm64-v8a
+            python3 scripts/record_apk_artifact.py ../dist/oas-android-arm64-v8a.apk --abis arm64-v8a --mode Full --variant release --output ../dist/oas-android-arm64-v8a.build.json
             cp "../.tmp/oas-artifact/x86_64/rootfs.tar.xz" "../dist/rootfs-x86_64.tar.xz"
             cp "../.tmp/oas-artifact/x86_64/BUILD_MANIFEST" "../dist/BUILD_MANIFEST-x86_64"
             rm -f app/src/main/assets/rootfs/rootfs.tar.xz app/src/main/assets/rootfs/BUILD_MANIFEST
@@ -312,6 +312,7 @@ jobs:
           manifest = {
               'versionCode': int(os.environ['VERSION_CODE']),
               'versionName': os.environ['VERSION_NAME'],
+              'sourceCommit': os.environ['GITHUB_SHA'],
               'updateApks': {
                   abi: {
                       'url': f'{base}/{update_apk.name}',
@@ -362,5 +363,8 @@ jobs:
           [[ -f dist/oas-android-arm64-v8a.apk ]] && upload_files+=(dist/oas-android-arm64-v8a.apk)
           for abi in arm64-v8a x86_64; do
             [[ ! -f "dist/rootfs-$abi.tar.xz" ]] || upload_files+=("dist/rootfs-$abi.tar.xz")
+          done
+          for record in dist/*.build.json; do
+            [[ ! -f "$record" ]] || upload_files+=("$record")
           done
           gh release upload oas-android-latest "${upload_files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
