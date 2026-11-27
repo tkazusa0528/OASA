@@ -1,5 +1,6 @@
 package com.oas.ghio.ui.azurpilot.sections.settings
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,25 +16,33 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.oas.ghio.AppDispatchers
+import com.oas.ghio.BuildConfig
 import com.oas.ghio.R
-import com.oas.ghio.ui.components.AppActionLabel
-import com.oas.ghio.ui.components.AppSymbol
 import com.oas.ghio.proot.AzurPilotCommit
 import com.oas.ghio.proot.AzurPilotRepository
+import com.oas.ghio.proot.AzurPilotRunController
+import com.oas.ghio.proot.ProotHost
+import com.oas.ghio.proot.ProotPhase
+import com.oas.ghio.settings.AppSettingsManager
 import com.oas.ghio.theme.AppTokens
 import com.oas.ghio.ui.azurpilot.ApKeyValueRow
 import com.oas.ghio.ui.azurpilot.ApSectionColumn
 import com.oas.ghio.ui.azurpilot.ApStatusPill
-import com.oas.ghio.ui.components.AppCard
-import com.oas.ghio.ui.components.ExpressiveLoadingIndicator
 import com.oas.ghio.ui.components.AnimatedTransferIcon
+import com.oas.ghio.ui.components.AppActionLabel
+import com.oas.ghio.ui.components.AppCard
+import com.oas.ghio.ui.components.AppSymbol
+import com.oas.ghio.ui.components.ExpressiveLoadingIndicator
 import com.oas.ghio.ui.components.TransferStage
 import com.oas.ghio.ui.ksu.AppButton as Button
 import com.oas.ghio.ui.ksu.AppHorizontalDivider as HorizontalDivider
@@ -41,6 +50,13 @@ import com.oas.ghio.ui.ksu.AppIcon as Icon
 import com.oas.ghio.ui.ksu.AppOutlinedButton as OutlinedButton
 import com.oas.ghio.ui.ksu.AppText as Text
 import com.oas.ghio.ui.ksu.AppTextButton as TextButton
+import com.oas.ghio.ui.settings.AutoUpdateHourDialog
+import com.oas.ghio.ui.settings.OasCommitHistoryCard
+import com.oas.ghio.ui.settings.OasHotUpdateCard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 
 /** 提交列表的分页大小 / The commit-list page size. */
 private const val COMMIT_PAGE = 50
@@ -60,13 +76,32 @@ private const val COMMIT_PAGE = 50
  * @param repository 网关仓库 / the gateway repository
  */
 @Composable
-fun UpdaterPage(repository: AzurPilotRepository) {
+fun UpdaterPage(
+    repository: AzurPilotRepository,
+    onOpenVersionControl: () -> Unit = {},
+    runController: AzurPilotRunController = koinInject(),
+    settings: AppSettingsManager = koinInject(),
+    prootHost: ProotHost = koinInject(),
+) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val updater by repository.updater.collectAsStateWithLifecycle()
+    val hotUpdate by runController.hotUpdate.collectAsStateWithLifecycle()
+    val hotUpdateChecking by runController.hotUpdateChecking.collectAsStateWithLifecycle()
+    val hotHistory by runController.hotUpdateHistory.collectAsStateWithLifecycle()
+    val prootState by prootHost.state.collectAsStateWithLifecycle()
+    val hotUpdateEnabled by settings.hotUpdateEnabled.collectAsStateWithLifecycle()
+    val autoUpdateHour by settings.autoUpdateHour.collectAsStateWithLifecycle()
+    var showHourDialog by remember { mutableStateOf(false) }
     var commits by remember { mutableStateOf<List<AzurPilotCommit>>(emptyList()) }
     var total by remember { mutableStateOf(0) }
     var offset by remember { mutableStateOf(0) }
 
-    LaunchedEffect(Unit) { repository.startUpdaterPolling() }
+    LaunchedEffect(Unit) {
+        repository.startUpdaterPolling()
+        runController.refreshHotUpdate(forceRefresh = false)
+        runController.refreshHotUpdateHistory()
+    }
     DisposableEffect(Unit) {
         onDispose { repository.stopUpdaterPolling() }
     }
@@ -131,11 +166,16 @@ fun UpdaterPage(repository: AzurPilotRepository) {
                 )
             }
             if (data.managedByAndroid) {
-                Text(
-                    text = stringResource(R.string.ap_updater_managed_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                ApKeyValueRow(
+                    stringResource(R.string.version_app_current),
+                    "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                 )
+                Button(
+                    onClick = onOpenVersionControl,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    AppActionLabel(AppSymbol.Update, stringResource(R.string.version_open_center))
+                }
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -170,7 +210,55 @@ fun UpdaterPage(repository: AzurPilotRepository) {
             }
         }
 
-        if (commits.isNotEmpty()) {
+        val sessionBusy =
+            prootState.phase == ProotPhase.PREPARING ||
+                prootState.phase == ProotPhase.UPDATING ||
+                prootState.phase == ProotPhase.STARTING
+
+        if (updater?.managedByAndroid == true) {
+            OasHotUpdateCard(
+                hot = hotUpdate,
+                checking = hotUpdateChecking,
+                hotUpdateEnabled = hotUpdateEnabled,
+                autoUpdateHour = autoUpdateHour,
+                sessionBusy = sessionBusy,
+                onToggleHotUpdate = { enabled ->
+                    scope.launch { settings.setHotUpdateEnabled(enabled) }
+                },
+                onOpenHourDialog = { showHourDialog = true },
+                onCheck = {
+                    runController.refreshHotUpdate(true)
+                    runController.refreshHotUpdateHistory()
+                },
+                onApply = { runController.applyHotUpdate() },
+                onRestartOas = { runController.restartOas() },
+                onSaveSource = { repo, branch, keepLocalChanges ->
+                    scope.launch(AppDispatchers.IO) {
+                        val err = runController.saveUpdateSource(repo, branch, keepLocalChanges)
+                        if (err == null) {
+                            runController.refreshHotUpdateHistory(repo, branch)
+                        }
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(
+                                context,
+                                err ?: context.getString(R.string.oas_saved),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    }
+                },
+            )
+            OasCommitHistoryCard(
+                history = hotHistory,
+                enabled = hotUpdate != null,
+                onRefresh = {
+                    runController.refreshHotUpdateHistory(
+                        repo = hotUpdate?.repo.orEmpty(),
+                        branch = hotUpdate?.branch.orEmpty(),
+                    )
+                },
+            )
+        } else if (commits.isNotEmpty()) {
             AppCard(
                 title = stringResource(R.string.ap_updater_commits, total),
                 modifier = Modifier,
@@ -199,6 +287,17 @@ fun UpdaterPage(repository: AzurPilotRepository) {
                 }
             }
         }
+    }
+
+    if (showHourDialog) {
+        AutoUpdateHourDialog(
+            selectedHour = autoUpdateHour,
+            onSelect = { hour ->
+                scope.launch { settings.setAutoUpdateHour(hour) }
+                showHourDialog = false
+            },
+            onDismiss = { showHourDialog = false },
+        )
     }
 }
 

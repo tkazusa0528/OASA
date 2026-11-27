@@ -123,6 +123,32 @@ data class HotUpdateState(
 )
 
 /**
+ * OAS 热更新提交记录（来自 `/android/update/history`）
+ *
+ * A commit entry returned by `/android/update/history`.
+ */
+data class HotUpdateCommit(
+    val hash: String,
+    val shortHash: String,
+    val author: String,
+    val date: String,
+    val subject: String,
+    val body: String = "",
+)
+
+/**
+ * OAS 本地与远端提交历史快照 / Snapshot of local and upstream OAS commit history.
+ */
+data class HotUpdateHistoryState(
+    val loading: Boolean = false,
+    val loaded: Boolean = false,
+    val ok: Boolean = false,
+    val error: String = "",
+    val local: List<HotUpdateCommit> = emptyList(),
+    val remote: List<HotUpdateCommit> = emptyList(),
+)
+
+/**
  * AzurPilot 调度器与工具的运行态控制器
  *
  * 4s 轮询薄接口产出 [AzurPilotRunState] 给悬浮窗与日志板，并暴露调度器/工具的启停：
@@ -168,6 +194,16 @@ class AzurPilotRunController(
 
     /** 对外只读的热更状态；null = 尚未获取 / The externally read-only hot-update state; null = not fetched yet. */
     val hotUpdate = _hotUpdate.asStateFlow()
+
+    private val _hotUpdateChecking = MutableStateFlow(false)
+
+    /** 是否正在手动检查 OAS 热更新。 / Whether a manual OAS hot-update check is in flight. */
+    val hotUpdateChecking = _hotUpdateChecking.asStateFlow()
+
+    private val _hotUpdateHistory = MutableStateFlow(HotUpdateHistoryState())
+
+    /** OAS 本地与远端提交历史快照。 / Snapshot of local and upstream OAS commit history. */
+    val hotUpdateHistory = _hotUpdateHistory.asStateFlow()
 
     private val started = AtomicBoolean(false)
     private val refreshMutex = Mutex()
@@ -224,9 +260,64 @@ class AzurPilotRunController(
 
     /** 手动刷新热更状态（设置页「检查更新」按钮） / Manually refreshes the hot-update status (the settings "check" button). */
     fun refreshHotUpdate(forceRefresh: Boolean = true) {
+        if (_hotUpdateChecking.value) return
+        _hotUpdateChecking.value = true
         scope.launch(AppDispatchers.IO) {
-            fetchHotUpdateState(forceRefresh)?.let { _hotUpdate.value = it }
+            try {
+                fetchHotUpdateState(forceRefresh)?.let { _hotUpdate.value = it }
+            } finally {
+                _hotUpdateChecking.value = false
+            }
         }
+    }
+
+    /** 拉取 OAS 本地与远端提交历史（`/android/update/history`）。 / Fetches local and upstream OAS commit history. */
+    fun refreshHotUpdateHistory(repo: String = "", branch: String = "", count: Int = 20) {
+        if (_hotUpdateHistory.value.loading) return
+        _hotUpdateHistory.update { it.copy(loading = true) }
+        scope.launch(AppDispatchers.IO) {
+            val query = buildString {
+                append("?count=").append(count.coerceIn(1, 50))
+                if (repo.isNotBlank()) append("&repo=").append(URLEncoder.encode(repo.trim(), "UTF-8"))
+                if (branch.isNotBlank()) append("&branch=").append(URLEncoder.encode(branch.trim(), "UTF-8"))
+            }
+            val body = get("$BASE/update/history$query", HOT_UPDATE_HTTP_TIMEOUT_MS)
+            val parsed = parseHotUpdateHistory(body)
+            _hotUpdateHistory.value = parsed ?: HotUpdateHistoryState(
+                loading = false,
+                loaded = true,
+                ok = false,
+                error = "运行时未连接或不支持读取提交历史",
+            )
+        }
+    }
+
+    private fun parseHotUpdateHistory(body: String?): HotUpdateHistoryState? = body?.let {
+        runCatching {
+            val j = JSONObject(it)
+            fun parseList(key: String): List<HotUpdateCommit> {
+                val arr = j.optJSONArray(key) ?: return emptyList()
+                return List(arr.length()) { index ->
+                    val item = arr.getJSONObject(index)
+                    HotUpdateCommit(
+                        hash = item.optString("hash"),
+                        shortHash = item.optString("short"),
+                        author = item.optString("author"),
+                        date = item.optString("date"),
+                        subject = item.optString("subject"),
+                        body = item.optString("body"),
+                    )
+                }
+            }
+            HotUpdateHistoryState(
+                loading = false,
+                loaded = true,
+                ok = j.optBoolean("ok", true),
+                error = j.optString("error"),
+                local = parseList("local"),
+                remote = parseList("remote"),
+            )
+        }.onFailure { Timber.d(it, "hot update history parse failed") }.getOrNull()
     }
 
     private fun parseHotUpdate(body: String?): HotUpdateState? = body?.let {
@@ -323,7 +414,10 @@ class AzurPilotRunController(
                     delay(3_000)
                     val status = fetchHotUpdateState() ?: continue
                     _hotUpdate.value = status
-                    if (!status.busy) break
+                    if (!status.busy) {
+                        refreshHotUpdateHistory()
+                        break
+                    }
                 }
             } catch (error: Exception) {
                 Timber.w(error, "hot update apply failed")

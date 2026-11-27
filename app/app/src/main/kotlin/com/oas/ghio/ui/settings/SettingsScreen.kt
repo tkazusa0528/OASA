@@ -137,6 +137,11 @@ enum class SettingsSection(val route: AppRoute, val titleRes: Int, val descRes: 
         R.string.settings_cat_advanced_desc,
     ),
     Widget(AppRoute.Widget, R.string.settings_cat_widget, R.string.settings_cat_widget_desc),
+    VersionControl(
+        AppRoute.VersionControl,
+        R.string.settings_cat_version,
+        R.string.settings_cat_version_desc,
+    ),
     Runtime(AppRoute.Runtime, R.string.settings_cat_runtime, R.string.settings_cat_runtime_desc),
     DeviceReport(
         AppRoute.DeviceReport,
@@ -156,6 +161,7 @@ enum class SettingsSection(val route: AppRoute, val titleRes: Int, val descRes: 
             KeepAlive -> Icons.Outlined.Shield
             Advanced -> Icons.Outlined.Security
             Widget -> Icons.Outlined.Widgets
+            VersionControl -> Icons.Outlined.SystemUpdate
             Runtime -> Icons.Outlined.Terminal
             DeviceReport -> Icons.Outlined.PermDeviceInformation
             About -> Icons.Outlined.Info
@@ -1181,6 +1187,7 @@ private data class RemoteAccessUiState(
 fun RuntimeSettingsPage(
     onBack: () -> Unit,
     onRemoteConnected: () -> Unit = {},
+    onOpenVersionControl: () -> Unit = {},
     modifier: Modifier = Modifier,
     repository: AzurPilotRepository = koinInject(),
     provisioner: RootfsProvisioner = koinInject(),
@@ -1277,8 +1284,14 @@ fun RuntimeSettingsPage(
     ) {
         AppCard {
             AppInfoRow(
+                stringResource(R.string.version_app_current),
+                "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                icon = Icons.Outlined.Android,
+            )
+            AppInfoRow(
                 stringResource(R.string.settings_runtime_commit),
-                updater?.localHead?.take(12)
+                hotUpdate?.localHead?.take(12)
+                    ?: updater?.localHead?.take(12)
                     ?: installedVersion?.substringBefore('-')
                     ?: stringResource(R.string.settings_runtime_unknown),
                 icon = Icons.Outlined.Terminal,
@@ -1316,6 +1329,12 @@ fun RuntimeSettingsPage(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Button(
+                onClick = onOpenVersionControl,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                AppActionLabel(AppSymbol.Update, stringResource(R.string.version_open_center))
+            }
             Button(
                 onClick = provisioner::checkForUpdates,
                 enabled =
@@ -1377,14 +1396,7 @@ fun RuntimeSettingsPage(
             }
             // 进页面刷一次；之后靠控制器 30 分钟一次的慢频 tick 与应用后的轮询
             LaunchedEffect(Unit) { runController.refreshHotUpdate() }
-            val phaseText =
-                when (hotUpdate?.phase) {
-                    "git" -> stringResource(R.string.settings_hot_update_phase_git)
-                    "dist" -> stringResource(R.string.settings_hot_update_phase_dist)
-                    "manifest" -> stringResource(R.string.settings_hot_update_phase_manifest)
-                    "reload" -> stringResource(R.string.settings_hot_update_phase_reload)
-                    else -> null
-                }
+            val phaseText = hotUpdatePhaseLabel(hotUpdate?.phase)
             val hot = hotUpdate
             when {
                 // 状态拿不到：运行时没起来或版本太旧没有增量更新接口，「立即更新」按钮
@@ -1401,7 +1413,7 @@ fun RuntimeSettingsPage(
                         horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.sm),
                     ) {
                         AppSymbolIcon(
-                            symbol = if (hot.phase == "git") AppSymbol.Download else AppSymbol.Update,
+                            symbol = if (hot.phase == "clone" || hot.phase == "git") AppSymbol.Download else AppSymbol.Update,
                             modifier = Modifier.size(AppTokens.IconSize.md),
                             tint = MaterialTheme.colorScheme.primary,
                             loop = true,
@@ -1767,27 +1779,13 @@ fun RuntimeSettingsPage(
         )
     }
     if (showHourDialog) {
-        AlertDialog(
-            onDismissRequest = { showHourDialog = false },
-            title = { Text(stringResource(R.string.settings_auto_update_hour_dialog_title)) },
-            text = {
-                AppSingleChoiceFlow(
-                    options =
-                        (0..23).map { hour ->
-                            hour to String.format(Locale.US, "%02d:00", hour)
-                        },
-                    selected = autoUpdateHour,
-                    onSelect = { hour ->
-                        scope.launch { settings.setAutoUpdateHour(hour) }
-                        showHourDialog = false
-                    },
-                )
+        AutoUpdateHourDialog(
+            selectedHour = autoUpdateHour,
+            onSelect = { hour ->
+                scope.launch { settings.setAutoUpdateHour(hour) }
+                showHourDialog = false
             },
-            confirmButton = {
-                TextButton(onClick = { showHourDialog = false }) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            },
+            onDismiss = { showHourDialog = false },
         )
     }
 }

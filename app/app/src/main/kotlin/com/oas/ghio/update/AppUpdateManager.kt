@@ -80,8 +80,11 @@ internal fun parseAppUpdateInfo(json: JSONObject, abi: String?): AppUpdateInfo? 
  */
 data class AppUpdateState(
     val checking: Boolean = false,
+    val checked: Boolean = false,
     val downloading: Boolean = false,
     val available: AppUpdateInfo? = null,
+    val latestVersionName: String? = null,
+    val latestVersionCode: Int? = null,
     val error: String? = null,
     val downloadedBytes: Long = 0L,
     val totalBytes: Long = 0L,
@@ -141,13 +144,25 @@ class AppUpdateManager(
                 parseAppUpdateInfo(json, RuntimeArch.deviceAbi())
             }.onSuccess { info ->
                 _state.update {
-                    it.copy(checking = false, available = info?.takeIf { candidate ->
-                        candidate.versionCode > BuildConfig.VERSION_CODE
-                    })
+                    it.copy(
+                        checking = false,
+                        checked = true,
+                        latestVersionName = info?.versionName,
+                        latestVersionCode = info?.versionCode,
+                        available = info?.takeIf { candidate ->
+                            candidate.versionCode > BuildConfig.VERSION_CODE
+                        },
+                    )
                 }
             }.onFailure { error ->
                 Timber.w(error, "App update check failed")
-                _state.update { it.copy(checking = false, error = error.message ?: "检查更新失败") }
+                _state.update {
+                    it.copy(
+                        checking = false,
+                        checked = true,
+                        error = error.message ?: "检查更新失败",
+                    )
+                }
             }
         }
     }

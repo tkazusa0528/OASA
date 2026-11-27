@@ -105,6 +105,7 @@ import com.oas.ghio.ui.settings.LogsSettingsPage
 import com.oas.ghio.ui.settings.OpenSourceLicensesPage
 import com.oas.ghio.ui.settings.RuntimeSettingsPage
 import com.oas.ghio.ui.settings.SettingsScreen
+import com.oas.ghio.ui.settings.VersionControlPage
 import com.oas.ghio.ui.settings.VirtualDisplaySettingsPage
 import com.oas.ghio.ui.settings.WidgetSettingsPage
 import com.oas.ghio.ui.setup.ProvisionScreen
@@ -865,8 +866,14 @@ fun AppRoot(
                             WidgetSettingsPage(onBack = { navigator.pop() })
                         }
                         entry<AppRoute.Runtime>(swipeDismiss = swipeDismiss) {
-                            RuntimeSettingsPage(onBack = { navigator.pop() },
-                                onRemoteConnected = { goToPage(TopDestination.AzurPilot.ordinal) })
+                            RuntimeSettingsPage(
+                                onBack = { navigator.pop() },
+                                onRemoteConnected = { goToPage(TopDestination.AzurPilot.ordinal) },
+                                onOpenVersionControl = { navigator.push(AppRoute.VersionControl) },
+                            )
+                        }
+                        entry<AppRoute.VersionControl>(swipeDismiss = swipeDismiss) {
+                            VersionControlPage(onBack = { navigator.pop() })
                         }
                         entry<AppRoute.RemoteAccess>(swipeDismiss = swipeDismiss) {
                             RemoteConnectionPage(
@@ -916,7 +923,12 @@ fun AppRoot(
                             AzurPilotDetailPage(route = route, onBack = navigator::pop, onOpenRemote = ::openRemote)
                         }
                         entry<AppRoute.Updater>(swipeDismiss = swipeDismiss) { route ->
-                            AzurPilotDetailPage(route = route, onBack = navigator::pop, onOpenRemote = ::openRemote)
+                            AzurPilotDetailPage(
+                                route = route,
+                                onBack = navigator::pop,
+                                onOpenRemote = ::openRemote,
+                                onOpenVersionControl = { navigator.push(AppRoute.VersionControl) },
+                            )
                         }
                         entry<AppRoute.Deploy>(swipeDismiss = swipeDismiss) { route ->
                             AzurPilotDetailPage(route = route, onBack = navigator::pop, onOpenRemote = ::openRemote)

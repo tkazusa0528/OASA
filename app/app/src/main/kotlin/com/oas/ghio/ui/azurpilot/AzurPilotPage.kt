@@ -395,7 +395,12 @@ private fun AzurPilotContent(
  * Renders runtime details in the host stack, with a dedicated title bar and task search action.
  */
 @Composable
-fun AzurPilotDetailPage(route: AppRoute.Console, onBack: () -> Unit, onOpenRemote: () -> Unit = onBack) {
+fun AzurPilotDetailPage(
+    route: AppRoute.Console,
+    onBack: () -> Unit,
+    onOpenRemote: () -> Unit = onBack,
+    onOpenVersionControl: () -> Unit = {},
+) {
     AzurPilotRuntimeSurface(active = true, onOpenRemote = onOpenRemote) { repository ->
         val topBarAction = remember { ApTopBarAction() }
         val titleRes =
@@ -429,7 +434,7 @@ fun AzurPilotDetailPage(route: AppRoute.Console, onBack: () -> Unit, onOpenRemot
                 AppRoute.Instances -> InstancesPage(repository)
                 AppRoute.Announcement -> AnnouncementPage(repository)
                 AppRoute.Meowfficer -> MeowfficerPage(repository)
-                AppRoute.Updater -> UpdaterPage(repository)
+                AppRoute.Updater -> UpdaterPage(repository, onOpenVersionControl = onOpenVersionControl)
                 AppRoute.Deploy -> DeploySettingsPage(repository)
             }
         }
