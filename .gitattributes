@@ -1,4 +1,6 @@
 * text=auto eol=lf
+# 保留历史原文的换行，避免 Git 正规化后失去逐字节恢复能力。
+doc/history/azurpilot-handoff-20261107.md -text
 *.onnx binary
 interface.json linguist-language=JSON-with-Comments
 tasks/*.json linguist-language=JSON-with-Comments

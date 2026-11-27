@@ -83,6 +83,19 @@ class AssetTransactionTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'Backup already exists'):
             build.backup_file(self.target,self.backup,self.entries)
 
+    def test_backup_index_exists_before_the_build_body(self):
+        import json
+        with build.staged_assets({self.target:self.source},self.backup,self.entries):
+            index = json.loads((self.backup/'files.json').read_text(encoding='utf-8'))
+            self.assertEqual(index[0]['original'], str(self.target))
+            self.assertEqual(index[0]['sha256'], build.digest(Path(index[0]['backup'])))
+
+    def test_symlink_is_rejected_without_replacement(self):
+        with patch.object(Path, 'is_symlink', return_value=True):
+            with self.assertRaisesRegex(RuntimeError, 'Symlink requires'):
+                build.backup_file(self.target,self.backup,self.entries)
+        self.assertEqual(self.target.read_bytes(), b'original rootfs')
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

@@ -60,6 +60,8 @@ def backup_file(path: Path, backup: Path, entries: list) -> Path | None:
 
     Saves an exact copy with origin/hash and refuses to overwrite existing backups.
     """
+    if path.is_symlink():
+        raise RuntimeError(f'Symlink requires an explicit preservation plan: {path}')
     if not path.exists():
         return None
     dest = backup / path.relative_to(ROOT)
@@ -71,6 +73,13 @@ def backup_file(path: Path, backup: Path, entries: list) -> Path | None:
     if digest(dest) != before or digest(path) != before:
         raise RuntimeError(f'Backup verification failed: {path}')
     entries.append({'original': str(path), 'backup': str(dest), 'sha256': before})
+    # 原文件被替换前就持久化索引，进程意外终止时仍能定位原路径与哈希。
+    pending = backup / '.files.pending.json'
+    with pending.open('w', encoding='utf-8') as index:
+        json.dump(entries, index, ensure_ascii=False, indent=2)
+        index.flush()
+        os.fsync(index.fileno())
+    pending.replace(backup / 'files.json')
     return dest
 
 
@@ -218,6 +227,7 @@ def build(args, info) -> Path:
     record = {'source': before, 'parameters': {k:v for k,v in vars(args).items()}, 'recovery_ref': ref,
               'backup_directory': str(backup), 'backups': [], 'status': 'started', 'installed': False}
     entries = record['backups']
+    (out/'build-record.json').write_text(json.dumps(record, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     try:
         if git_state() != before:
             raise RuntimeError('Source state changed before build.')
