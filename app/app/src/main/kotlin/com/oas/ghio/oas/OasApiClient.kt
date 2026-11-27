@@ -240,15 +240,18 @@ class OasApiClient(private val controlTokenProvider: () -> String = { "" }) {
                 call.execute().use { resp ->
                     if (!resp.isSuccessful) return@use
                     val source = resp.body?.source() ?: return@use
+                    var eventName = ""
                     while (!source.exhausted() && !Thread.currentThread().isInterrupted) {
                         val line = source.readUtf8Line() ?: break
-                        if (line.startsWith("data:")) {
-                            val payload = line.removePrefix("data:").trim()
-                            if (payload.isNotEmpty()) {
-                                val text = runCatching {
-                                    JSONObject(payload).optString("text").takeIf { it.isNotEmpty() }
-                                }.getOrNull() ?: payload
-                                trySend(text)
+                        when {
+                            line.isEmpty() -> eventName = ""
+                            line.startsWith("event:") -> {
+                                eventName = line.removePrefix("event:").trim()
+                            }
+                            line.startsWith("data:") -> {
+                                val payload = line.removePrefix("data:").trim()
+                                if (payload.isEmpty()) continue
+                                emitSseLogPayload(eventName, payload) { trySend(it) }
                             }
                         }
                     }
@@ -261,6 +264,39 @@ class OasApiClient(private val controlTokenProvider: () -> String = { "" }) {
             worker.interrupt()
         }
     }.flowOn(AppDispatchers.IO)
+
+    private fun emitSseLogPayload(
+        eventName: String,
+        payload: String,
+        emit: (String) -> Unit,
+    ) {
+        val obj = runCatching { JSONObject(payload) }.getOrNull()
+        if (obj == null) {
+            if (eventName.isEmpty() || eventName == "append") emit(payload)
+            return
+        }
+        // OAS SSE append 帧把新增行放在 lines[].text；ready / heartbeat / rotate 控制帧跳过
+        val linesArr = obj.optJSONArray("lines")
+        if (linesArr != null) {
+            for (i in 0 until linesArr.length()) {
+                val text = linesArr.optJSONObject(i)?.optString("text").orEmpty()
+                if (text.isNotEmpty()) emit(text)
+            }
+            return
+        }
+        if (eventName in SSE_CONTROL_EVENTS) return
+        if (eventName == "error") {
+            val msg = obj.optString("message")
+            if (msg.isNotEmpty()) emit("[ERROR] $msg")
+            return
+        }
+        val single = obj.optString("text")
+        if (single.isNotEmpty()) emit(single)
+    }
+
+    private companion object {
+        val SSE_CONTROL_EVENTS = setOf("ready", "heartbeat", "rotate")
+    }
 
     suspend fun getStats(script: String): OasStatsSnapshot {
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())

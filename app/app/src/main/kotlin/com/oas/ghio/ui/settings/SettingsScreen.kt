@@ -680,15 +680,15 @@ fun LogsSettingsPage(
             }
             Box(modifier = Modifier.fillMaxWidth()) {
                 AppNavigationRow(
-                    label = stringResource(R.string.azurpilot_log_title),
-                    description = stringResource(R.string.settings_log_azurpilot_desc),
+                    label = stringResource(R.string.oas_runner_log_title),
+                    description = stringResource(R.string.settings_log_oas_desc),
                     onClick = onOpenRunnerLog,
                     icon = Icons.Outlined.Terminal,
                 )
             }
             AppNavigationRow(
-                label = stringResource(R.string.log_export_azurpilot_title),
-                description = stringResource(R.string.settings_log_export_azurpilot_desc),
+                label = stringResource(R.string.log_export_oas_title),
+                description = stringResource(R.string.settings_log_export_oas_desc),
                 onClick = onExportRunnerLogs,
                 icon = Icons.Outlined.FileDownload,
             )

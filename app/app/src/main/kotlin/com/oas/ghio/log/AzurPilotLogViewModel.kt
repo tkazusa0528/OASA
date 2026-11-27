@@ -21,10 +21,11 @@ import kotlinx.coroutines.withContext
  *   scene directory (log.txt + screenshots)
  */
 data class AzurPilotErrorDirInfo(
-    /** 目录名（毫秒时间戳），路由参数 */
+    /** 目录名（`<配置>_<毫秒时间戳>` 或纯时间戳），路由参数 */
     val name: String,
     val timestamp: Long,
     val fileCount: Int,
+    val scriptName: String? = null,
 )
 
 /**
@@ -82,10 +83,12 @@ class AzurPilotLogViewModel(
         val state = withContext(AppDispatchers.IO) {
             AzurPilotLogUiState(
                 errorDirs = source.errorDirs().map { dir ->
+                    val meta = AzurPilotLogSource.parseErrorSceneDir(dir.name)
                     AzurPilotErrorDirInfo(
                         name = dir.name,
-                        timestamp = dir.name.toLongOrNull() ?: 0L,
+                        timestamp = meta?.timestampMillis ?: 0L,
                         fileCount = dir.listFiles()?.count { it.isFile } ?: 0,
+                        scriptName = meta?.scriptName,
                     )
                 },
                 dailyLogs = source.dailyLogs().map {

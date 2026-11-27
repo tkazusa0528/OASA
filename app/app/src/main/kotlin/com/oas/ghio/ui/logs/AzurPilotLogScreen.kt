@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,6 +23,7 @@ import com.oas.ghio.log.AzurPilotErrorDirInfo
 import com.oas.ghio.log.AzurPilotLogViewModel
 import com.oas.ghio.theme.AppTokens
 import com.oas.ghio.ui.ksu.AppHorizontalDivider as HorizontalDivider
+import com.oas.ghio.ui.ksu.AppIcon as Icon
 import com.oas.ghio.ui.ksu.AppText as Text
 import org.koin.androidx.compose.koinViewModel
 
@@ -43,13 +47,24 @@ fun AzurPilotLogScreen(
     onBack: () -> Unit,
     onOpenDaily: (fileName: String) -> Unit,
     onOpenError: (dirName: String) -> Unit,
+    onExport: (() -> Unit)? = null,
     viewModel: AzurPilotLogViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     com.oas.ghio.ui.ksu.AppPageScaffold(
-        title = stringResource(R.string.azurpilot_log_title),
+        title = stringResource(R.string.oas_runner_log_title),
         onBack = onBack,
+        actions = {
+            if (onExport != null) {
+                IconButton(onClick = onExport) {
+                    Icon(
+                        imageVector = Icons.Outlined.FileDownload,
+                        contentDescription = stringResource(R.string.log_export_oas_title),
+                    )
+                }
+            }
+        },
     ) { padding ->
         val empty = state.errorDirs.isEmpty() && state.dailyLogs.isEmpty()
         if (empty) {
@@ -61,7 +76,7 @@ fun AzurPilotLogScreen(
                     text =
                         stringResource(
                             if (state.loading) R.string.common_loading
-                            else R.string.azurpilot_log_empty
+                            else R.string.oas_runner_log_empty
                         ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -76,7 +91,7 @@ fun AzurPilotLogScreen(
         ) {
             if (state.errorDirs.isNotEmpty()) {
                 item(key = "header_errors") {
-                    AzurPilotLogSectionHeader(stringResource(R.string.azurpilot_log_section_errors))
+                    AzurPilotLogSectionHeader(stringResource(R.string.oas_runner_log_section_errors))
                 }
                 // 同一批记录是一条列表，不是一堆并列的独立卡片：逐行套卡会把
                 // 「它们属于同一处」这层意思抹掉，还多出一圈没有信息量的框
@@ -90,7 +105,7 @@ fun AzurPilotLogScreen(
             }
             if (state.dailyLogs.isNotEmpty()) {
                 item(key = "header_daily") {
-                    AzurPilotLogSectionHeader(stringResource(R.string.azurpilot_log_section_daily))
+                    AzurPilotLogSectionHeader(stringResource(R.string.oas_runner_log_section_daily))
                 }
                 itemsIndexed(state.dailyLogs, key = { _, file -> "daily_${file.name}" }) {
                     index,
@@ -129,9 +144,14 @@ private fun AzurPilotLogSectionHeader(title: String) {
 
 @Composable
 private fun AzurPilotErrorDirRow(dir: AzurPilotErrorDirInfo, onClick: () -> Unit) {
+    val subtitle = if (dir.scriptName != null) {
+        stringResource(R.string.oas_runner_log_error_meta_script, dir.scriptName, dir.fileCount)
+    } else {
+        stringResource(R.string.oas_runner_log_error_meta, dir.fileCount)
+    }
     AzurPilotLogRow(
         title = logTimestamp(dir.timestamp),
-        subtitle = stringResource(R.string.azurpilot_log_error_meta, dir.fileCount),
+        subtitle = subtitle,
         onClick = onClick,
     )
 }

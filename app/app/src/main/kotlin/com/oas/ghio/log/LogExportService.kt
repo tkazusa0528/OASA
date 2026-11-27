@@ -1,8 +1,12 @@
 package com.oas.ghio.log
 
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import com.oas.ghio.AppDispatchers
@@ -24,8 +28,8 @@ import java.util.zip.ZipOutputStream
  * sheet picks the title and the artifact by this type.
  */
 enum class LogExportKind(val filePrefix: String) {
-    /** AzurPilot 日志（官方 issue 格式：zip 条目镜像 `log/xxx` 相对路径，只收近 7 天）/ AzurPilot logs (official-issue format: zip entries mirror the `log/xxx` relative paths, last 7 days only). */
-    AZURPILOT("azurpilot_logs_"),
+    /** OAS 运行日志（官方 issue 格式：zip 条目镜像 `log/xxx` 相对路径，只收近 7 天）/ OAS logs (official-issue format: zip entries mirror the `log/xxx` relative paths, last 7 days only). */
+    AZURPILOT("oas_logs_"),
 
     /** 启动器日志（log/ + debug/ 全量收集，常驻附 getprop 的 properties.txt）/ Launcher logs (full collection of log/ + debug/, always including a getprop properties.txt). */
     LAUNCHER("launcher_logs_"),
@@ -80,8 +84,7 @@ class LogExportService(
             return@withContext null
         }
         runCatching {
-            val dir = File(baseDir(), "${LOG_DIR_NAME}/${LogExportCollector.EXPORT_DIR_NAME}")
-                .apply { mkdirs() }
+            val dir = exportStagingDir()
             // 只留最新一份：旧包对用户没用，留着纯占空间；两类导出各自管自己的前缀
             dir.listFiles()
                 ?.filter { it.name.startsWith(kind.filePrefix) }
@@ -98,7 +101,85 @@ class LogExportService(
      * Builds the system share Intent; packing goes through [exportZip], returning null
      * when there is no artifact.
      */
-    suspend fun shareIntent(kind: LogExportKind): Intent? = exportZip(kind)?.let(::createShareIntent)
+    suspend fun shareIntent(kind: LogExportKind): Intent? =
+        exportZip(kind)?.let { createShareFileIntent(it, MIME_ZIP) }
+
+    /**
+     * 分享单个日志文件（先拷贝到 FileProvider 可见暂存目录）；IO 调度器上执行
+     *
+     * Shares one log file after staging a copy into the FileProvider-visible export
+     * directory; runs on the IO dispatcher.
+     */
+    suspend fun shareFileIntent(source: File): Intent? = withContext(AppDispatchers.IO) {
+        if (!source.isFile) return@withContext null
+        runCatching {
+            val dir = exportStagingDir()
+            dir.listFiles()
+                ?.filter { it.name.startsWith(SINGLE_SHARE_PREFIX) }
+                ?.forEach { it.delete() }
+            val staged = File(dir, "$SINGLE_SHARE_PREFIX${source.name}")
+            source.inputStream().use { input ->
+                staged.outputStream().use { output -> input.copyTo(output, BUFFER_SIZE) }
+            }
+            createShareFileIntent(staged, MIME_TEXT)
+        }.onFailure { Timber.w(it, "分享单份日志失败：%s", source.absolutePath) }.getOrNull()
+    }
+
+    /**
+     * 直接保存到公共下载目录 `Download/OAS/logs/`；API 29+ 走 MediaStore 免存储权限
+     *
+     * Saves the bundle directly into the public `Download/OAS/logs/` directory; uses
+     * MediaStore on API 29+ without storage permissions.
+     *
+     * @return 可展示给用户的保存路径，无日志或失败返回 null / Displayable save path,
+     *   or null when nothing can be exported or saving fails.
+     */
+    suspend fun exportToDownloads(kind: LogExportKind): String? = withContext(AppDispatchers.IO) {
+        val zip = exportZip(kind) ?: return@withContext null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            saveViaMediaStore(zip)
+        } else {
+            saveViaLegacyDownloads(zip)
+        }
+    }
+
+    private fun exportStagingDir(): File =
+        File(baseDir(), "$LOG_DIR_NAME/${LogExportCollector.EXPORT_DIR_NAME}").apply { mkdirs() }
+
+    private fun saveViaMediaStore(zip: File): String? {
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, zip.name)
+            put(MediaStore.Downloads.MIME_TYPE, MIME_ZIP)
+            put(MediaStore.Downloads.RELATIVE_PATH, PUBLIC_DOWNLOAD_REL_PATH)
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
+        return runCatching {
+            resolver.openOutputStream(uri)?.use { out ->
+                zip.inputStream().use { it.copyTo(out, BUFFER_SIZE) }
+            } ?: error("MediaStore output stream unavailable")
+            val ready = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+            resolver.update(uri, ready, null, null)
+            "$PUBLIC_DOWNLOAD_DISPLAY/${zip.name}"
+        }.onFailure {
+            Timber.w(it, "写入公共下载目录失败：%s", zip.name)
+            runCatching { resolver.delete(uri, null, null) }
+        }.getOrNull()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun saveViaLegacyDownloads(zip: File): String? = runCatching {
+        val dir = File(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            PUBLIC_SUBDIR,
+        ).apply { mkdirs() }
+        val target = File(dir, zip.name)
+        zip.inputStream().use { input ->
+            target.outputStream().use { output -> input.copyTo(output, BUFFER_SIZE) }
+        }
+        "$PUBLIC_DOWNLOAD_DISPLAY/${zip.name}"
+    }.onFailure { Timber.w(it, "写入旧版下载目录失败：%s", zip.name) }.getOrNull()
 
     /**
      * 写进用户经 SAF 选的位置；IO 调度器上执行
@@ -155,10 +236,10 @@ class LogExportService(
     }
 
     /** 走 FileProvider 而非 file://：API 24 起后者直接抛 FileUriExposedException */
-    private fun createShareIntent(zip: File): Intent {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", zip)
+    private fun createShareFileIntent(file: File, mimeType: String): Intent {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         return Intent(Intent.ACTION_SEND).apply {
-            type = MIME_ZIP
+            type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(Intent.EXTRA_SUBJECT, context.getString(com.oas.ghio.R.string.log_export_subject))
             flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK
@@ -177,7 +258,12 @@ class LogExportService(
     private companion object {
         const val LOG_DIR_NAME = "log"
         const val PROPERTIES_ENTRY = "properties.txt"
+        const val SINGLE_SHARE_PREFIX = "share_"
+        const val PUBLIC_SUBDIR = "OAS/logs"
+        const val PUBLIC_DOWNLOAD_DISPLAY = "Download/OAS/logs"
+        val PUBLIC_DOWNLOAD_REL_PATH = "${Environment.DIRECTORY_DOWNLOADS}/$PUBLIC_SUBDIR"
         const val MIME_ZIP = "application/zip"
+        const val MIME_TEXT = "text/plain"
         const val BUFFER_SIZE = 8 * 1024
 
 

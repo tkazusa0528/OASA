@@ -41,6 +41,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.oas.ghio.AppDispatchers
 import com.oas.ghio.R
 import com.oas.ghio.log.AzurPilotErrorDetailViewModel
+import com.oas.ghio.log.AzurPilotLogSource
+import com.oas.ghio.log.LogTailViewModel
 import com.oas.ghio.theme.AppTokens
 import com.oas.ghio.ui.components.AppCardSurface
 import com.oas.ghio.ui.ksu.AppHorizontalDivider as HorizontalDivider
@@ -65,14 +67,26 @@ fun AzurPilotErrorDetailScreen(
     dirName: String,
     onBack: () -> Unit,
     viewModel: AzurPilotErrorDetailViewModel = koinViewModel(),
+    tailViewModel: LogTailViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val tailState by tailViewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(dirName) { viewModel.load(dirName) }
     var fullscreenImage by remember { mutableStateOf<File?>(null) }
+    val sceneTitle = remember(dirName) {
+        val meta = AzurPilotLogSource.parseErrorSceneDir(dirName)
+        val timeText = logTimestamp(meta?.timestampMillis ?: 0L)
+        if (meta?.scriptName != null) "${meta.scriptName} · $timeText" else timeText
+    }
 
     com.oas.ghio.ui.ksu.AppPageScaffold(
-        title = logTimestamp(dirName.toLongOrNull() ?: 0L),
+        title = sceneTitle,
         onBack = onBack,
+        actions = {
+            state.logTxt?.let { logFile ->
+                LogFileActionButtons(file = logFile, lines = tailState.lines)
+            }
+        },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {
@@ -84,7 +98,11 @@ fun AzurPilotErrorDetailScreen(
 
                 else -> {
                     if (state.logTxt != null) {
-                        LogTailContent(file = state.logTxt!!, modifier = Modifier.weight(1f))
+                        LogTailContent(
+                            file = state.logTxt!!,
+                            modifier = Modifier.weight(1f),
+                            viewModel = tailViewModel,
+                        )
                     } else {
                         // 现场只剩截图：文案占位，图在下面
                         AzurPilotErrorMessage(R.string.log_tail_missing, Modifier.weight(1f))

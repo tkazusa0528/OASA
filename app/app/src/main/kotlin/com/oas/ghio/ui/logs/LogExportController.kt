@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -91,7 +92,7 @@ fun LogExportController(
     val title =
         stringResource(
             when (kind) {
-                LogExportKind.AZURPILOT -> R.string.log_export_azurpilot_title
+                LogExportKind.AZURPILOT -> R.string.log_export_oas_title
                 LogExportKind.LAUNCHER -> R.string.log_export_launcher_title
             }
         )
@@ -121,6 +122,24 @@ fun LogExportController(
                         busy = false
                         if (intent == null) onMessage(failedText)
                         else context.startActivity(Intent.createChooser(intent, title))
+                    }
+                },
+            )
+            ExportAction(
+                label = stringResource(R.string.log_export_save_downloads),
+                icon = Icons.Outlined.FolderOpen,
+                onClick = {
+                    onDismiss()
+                    if (busy) return@ExportAction
+                    busy = true
+                    onMessage(runningText)
+                    scope.launch {
+                        val savedPath = service.exportToDownloads(kind)
+                        busy = false
+                        onMessage(
+                            savedPath?.let { context.getString(R.string.log_export_saved, it) }
+                                ?: failedText
+                        )
                     }
                 },
             )

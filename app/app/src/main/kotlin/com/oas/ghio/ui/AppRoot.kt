@@ -759,6 +759,7 @@ fun AppRoot(
                                                 active =
                                                     page == pagerState.settledPage && !onSubPage,
                                                 onNavigate = navigator::push,
+                                                onExportLogs = { exportKind = LogExportKind.AZURPILOT },
                                                 modifier =
                                                     Modifier.fillMaxSize()
                                                         .padding(bottom = bottomInnerPadding),
@@ -807,6 +808,7 @@ fun AppRoot(
                                 onBack = { navigator.pop() },
                                 onOpenDaily = { navigator.push(AppRoute.AzurPilotLogDetail(it)) },
                                 onOpenError = { navigator.push(AppRoute.AzurPilotErrorDetail(it)) },
+                                onExport = { exportKind = LogExportKind.AZURPILOT },
                             )
                         }
                         entry<AppRoute.AzurPilotLogDetail>(swipeDismiss = swipeDismiss) { route ->

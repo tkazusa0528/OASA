@@ -294,7 +294,11 @@
     <string name="log_export_azurpilot_title">Export OAS logs</string>
     <string name="log_export_launcher_title">Export launcher logs</string>
     <string name="log_export_share">Share</string>
-    <string name="log_export_save">Save to device</string>
+    <string name="log_export_save_downloads">Save to Download/OAS/logs</string>
+    <string name="log_export_save">Save as…</string>
+    <string name="log_viewer_copy">Copy</string>
+    <string name="log_viewer_copied">Copied to clipboard</string>
+    <string name="oas_log_export">Export</string>
     <string name="log_export_running">Packing…</string>
     <string name="log_export_failed">Export failed: nothing to export</string>
     <string name="log_export_saved">Saved as %1$s</string>

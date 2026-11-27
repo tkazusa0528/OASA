@@ -108,10 +108,18 @@ object LogExportCollector {
     private fun errorSceneTimestampOf(relativeFile: File): Long? {
         val directories = relativeFile.parentFile?.invariantSeparatorsPath?.split('/')
             ?: return null
-        if (directories.first() != "error") return null
-        val sceneIndex = if (directories.getOrNull(2) == "bak") 3 else 2
-        return directories.getOrNull(sceneIndex)?.toLongOrNull()
-            ?: directories.getOrNull(1)?.toLongOrNull()
+        if (directories.firstOrNull() != "error") return null
+        // 兼容 `error/<script>_<ts>/`、`error/<ts>/` 以及旧多级 `error/<inst>/[bak/]<ts>/`
+        if (directories.getOrNull(2) == "bak") {
+            return directories.getOrNull(3)?.let {
+                AzurPilotLogSource.parseErrorSceneDir(it)?.timestampMillis
+            }
+        }
+        return directories.getOrNull(1)?.let {
+            AzurPilotLogSource.parseErrorSceneDir(it)?.timestampMillis
+        } ?: directories.getOrNull(2)?.let {
+            AzurPilotLogSource.parseErrorSceneDir(it)?.timestampMillis
+        }
     }
 
     /**

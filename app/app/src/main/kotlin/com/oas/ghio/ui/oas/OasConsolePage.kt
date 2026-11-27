@@ -5,10 +5,13 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.filled.PlayArrow
@@ -61,6 +64,7 @@ fun OasConsolePage(
     active: Boolean,
     onNavigate: (AppRoute) -> Unit,
     modifier: Modifier = Modifier,
+    onExportLogs: () -> Unit = {},
     repository: OasConsoleRepository = koinInject(),
     runController: AzurPilotRunController = koinInject(),
 ) {
@@ -240,6 +244,8 @@ fun OasConsolePage(
                     script = activeCfg,
                     connected = connected,
                     repository = repository,
+                    onExportLogs = onExportLogs,
+                    onOpenFullLogs = { onNavigate(AppRoute.AzurPilotLog) },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -505,6 +511,8 @@ private fun LiveLogContent(
     script: String,
     connected: Boolean,
     repository: OasConsoleRepository,
+    onExportLogs: () -> Unit,
+    onOpenFullLogs: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -515,14 +523,14 @@ private fun LiveLogContent(
     LaunchedEffect(script, connected) {
         if (!connected || script.isBlank()) return@LaunchedEffect
         lines.clear()
-        val window = runCatching { repository.api.getLogWindow(script, 250) }.getOrNull()
+        val window = runCatching { repository.api.getLogWindow(script, 500) }.getOrNull()
         if (window != null) {
             lines.addAll(window.lines)
             if (autoScroll && lines.isNotEmpty()) listState.scrollToItem(lines.lastIndex)
         }
         repository.api.streamLogs(script, window?.liveCursor).collect { nextLine ->
             lines.add(nextLine)
-            while (lines.size > 600) lines.removeAt(0)
+            while (lines.size > 1000) lines.removeAt(0)
             if (autoScroll && lines.isNotEmpty()) {
                 listState.scrollToItem(lines.lastIndex)
             }
@@ -531,8 +539,10 @@ private fun LiveLogContent(
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FilterChip(
@@ -540,17 +550,21 @@ private fun LiveLogContent(
                 onClick = { autoScroll = !autoScroll },
                 label = { AppText(stringResource(R.string.oas_log_autoscroll)) },
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                AppTextButton(onClick = { lines.clear() }) {
-                    AppText(stringResource(R.string.oas_log_clear))
-                }
-                AppTextButton(onClick = {
-                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("oas_log", lines.joinToString("\n")))
-                    Toast.makeText(context, "已复制日志到剪贴板", Toast.LENGTH_SHORT).show()
-                }) {
-                    AppText(stringResource(R.string.oas_log_copy))
-                }
+            AppTextButton(onClick = onExportLogs) {
+                AppText(stringResource(R.string.oas_log_export))
+            }
+            AppTextButton(onClick = onOpenFullLogs) {
+                AppText(stringResource(R.string.oas_log_open))
+            }
+            AppTextButton(onClick = {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("oas_log", lines.joinToString("\n")))
+                Toast.makeText(context, context.getString(R.string.log_viewer_copied), Toast.LENGTH_SHORT).show()
+            }) {
+                AppText(stringResource(R.string.oas_log_copy))
+            }
+            AppTextButton(onClick = { lines.clear() }) {
+                AppText(stringResource(R.string.oas_log_clear))
             }
         }
         AppCard(modifier = Modifier.weight(1f)) {
@@ -561,16 +575,18 @@ private fun LiveLogContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    items(lines.size) { idx ->
-                        AppText(
-                            text = lines[idx],
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                        )
+                SelectionContainer(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        items(lines.size) { idx ->
+                            AppText(
+                                text = lines[idx],
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                            )
+                        }
                     }
                 }
             }

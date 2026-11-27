@@ -287,7 +287,11 @@
     <string name="log_export_azurpilot_title">OAS ログを書き出す</string>
     <string name="log_export_launcher_title">ランチャーログを書き出す</string>
     <string name="log_export_share">共有</string>
-    <string name="log_export_save">デバイスに保存</string>
+    <string name="log_export_save_downloads">Download/OAS/logs に保存</string>
+    <string name="log_export_save">別の場所に保存</string>
+    <string name="log_viewer_copy">コピー</string>
+    <string name="log_viewer_copied">クリップボードにコピーしました</string>
+    <string name="oas_log_export">書き出し</string>
     <string name="log_export_running">パッケージング中…</string>
     <string name="log_export_failed">書き出しに失敗：書き出せるログがありません</string>
     <string name="log_export_saved">%1$s として保存しました</string>

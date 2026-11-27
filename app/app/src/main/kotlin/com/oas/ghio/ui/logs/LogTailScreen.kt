@@ -1,5 +1,10 @@
 package com.oas.ghio.ui.logs
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,24 +13,35 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.oas.ghio.R
+import com.oas.ghio.log.LogExportService
 import com.oas.ghio.log.LogTailViewModel
 import com.oas.ghio.theme.AppTokens
 import com.oas.ghio.theme.AzurPilotTheme
+import com.oas.ghio.ui.ksu.AppIcon as Icon
 import com.oas.ghio.ui.ksu.AppText as Text
 import com.oas.ghio.ui.ksu.AppTextButton as TextButton
 import java.io.File
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 /**
  * 渲染尾部加载日志查看器（带顶栏的整页）：启动器日志与 AzurPilot 日志 txt 共用
@@ -45,8 +61,18 @@ fun LogTailScreen(
     title: String,
     file: File?,
     onBack: () -> Unit,
+    viewModel: LogTailViewModel = koinViewModel(),
 ) {
-    com.oas.ghio.ui.ksu.AppPageScaffold(title = title, onBack = onBack) { padding ->
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    com.oas.ghio.ui.ksu.AppPageScaffold(
+        title = title,
+        onBack = onBack,
+        actions = {
+            if (file != null) {
+                LogFileActionButtons(file = file, lines = state.lines)
+            }
+        },
+    ) { padding ->
         if (file == null) {
             LogTailMessage(
                 textRes = R.string.log_tail_missing,
@@ -56,8 +82,54 @@ fun LogTailScreen(
             LogTailContent(
                 file = file,
                 modifier = Modifier.fillMaxSize().padding(padding),
+                viewModel = viewModel,
             )
         }
+    }
+}
+
+/**
+ * 顶栏共用的单份日志复制/分享操作（按天日志、启动器日志与错误现场共用）
+ *
+ * Shared top-bar copy/share actions for a single log file.
+ */
+@Composable
+internal fun LogFileActionButtons(
+    file: File,
+    lines: List<String>,
+    exportService: LogExportService = koinInject(),
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val shareTitle = stringResource(R.string.oas_log_share)
+    val shareFailed = stringResource(R.string.oas_log_share_failed)
+    val copiedText = stringResource(R.string.log_viewer_copied)
+    if (lines.isNotEmpty()) {
+        IconButton(onClick = {
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText(file.name, lines.joinToString("\n")))
+            Toast.makeText(context, copiedText, Toast.LENGTH_SHORT).show()
+        }) {
+            Icon(
+                imageVector = Icons.Outlined.ContentCopy,
+                contentDescription = stringResource(R.string.log_viewer_copy),
+            )
+        }
+    }
+    IconButton(onClick = {
+        scope.launch {
+            val intent = exportService.shareFileIntent(file)
+            if (intent == null) {
+                Toast.makeText(context, shareFailed, Toast.LENGTH_SHORT).show()
+            } else {
+                context.startActivity(Intent.createChooser(intent, shareTitle))
+            }
+        }
+    }) {
+        Icon(
+            imageVector = Icons.Outlined.Share,
+            contentDescription = shareTitle,
+        )
     }
 }
 
@@ -95,35 +167,37 @@ fun LogTailContent(
             val errorColor = MaterialTheme.colorScheme.error
             val warningColor = AzurPilotTheme.palette.warning
 
-            LazyColumn(
-                modifier = modifier.padding(horizontal = AppTokens.Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(AppTokens.Spacing.xxs),
-                contentPadding = PaddingValues(vertical = AppTokens.Spacing.lg),
-            ) {
-                if (state.hasMore) {
-                    item(key = "load_earlier") {
-                        TextButton(
-                            onClick = { viewModel.loadEarlier() },
-                            enabled = !state.loadingEarlier,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text =
-                                    stringResource(
-                                        if (state.loadingEarlier) R.string.common_loading
-                                        else R.string.log_tail_load_earlier
-                                    )
-                            )
+            SelectionContainer(modifier = modifier) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = AppTokens.Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(AppTokens.Spacing.xxs),
+                    contentPadding = PaddingValues(vertical = AppTokens.Spacing.lg),
+                ) {
+                    if (state.hasMore) {
+                        item(key = "load_earlier") {
+                            TextButton(
+                                onClick = { viewModel.loadEarlier() },
+                                enabled = !state.loadingEarlier,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text =
+                                        stringResource(
+                                            if (state.loadingEarlier) R.string.common_loading
+                                            else R.string.log_tail_load_earlier
+                                        )
+                                )
+                            }
                         }
                     }
-                }
-                // 行序固定（只读快照），索引就是稳定 key
-                itemsIndexed(state.lines) { _, line ->
-                    Text(
-                        text = line,
-                        style = lineStyle,
-                        color = logLineColor(line, errorColor, warningColor),
-                    )
+                    // 行序固定（只读快照），索引就是稳定 key
+                    itemsIndexed(state.lines) { _, line ->
+                        Text(
+                            text = line,
+                            style = lineStyle,
+                            color = logLineColor(line, errorColor, warningColor),
+                        )
+                    }
                 }
             }
         }

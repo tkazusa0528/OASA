@@ -287,7 +287,11 @@
     <string name="log_export_azurpilot_title">匯出 OAS 日誌</string>
     <string name="log_export_launcher_title">匯出啟動器日誌</string>
     <string name="log_export_share">分享</string>
-    <string name="log_export_save">儲存到裝置</string>
+    <string name="log_export_save_downloads">儲存至 Download/OAS/logs</string>
+    <string name="log_export_save">另存新檔</string>
+    <string name="log_viewer_copy">複製</string>
+    <string name="log_viewer_copied">已複製到剪貼簿</string>
+    <string name="oas_log_export">匯出</string>
     <string name="log_export_running">正在封裝…</string>
     <string name="log_export_failed">匯出失敗：沒有可匯出的日誌</string>
     <string name="log_export_saved">已儲存為 %1$s</string>

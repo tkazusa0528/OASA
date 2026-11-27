@@ -55,7 +55,7 @@ class LogCleaner(
         }
 
         logSource.errorDirs().forEach { dir ->
-            val ts = dir.name.toLongOrNull() ?: return@forEach
+            val ts = AzurPilotLogSource.parseErrorSceneDir(dir.name)?.timestampMillis ?: return@forEach
             if (ts < cutoffMillis) {
                 val size = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
                 if (dir.deleteRecursively()) {

@@ -51,13 +51,13 @@ internal object AppStorageDiagnostics {
                     val group = when {
                         scope == "files" && relative.startsWith("rootfs/") -> when {
                             relative.startsWith("rootfs/var/cache/apt/") -> "runtime_apt_cache"
-                            relative.startsWith("rootfs/opt/azurpilot-venv/") -> "runtime_python_dependencies"
-                            relative.startsWith("rootfs/opt/azurpilot/") -> when {
-                                relative.startsWith("rootfs/opt/azurpilot/bin/") -> "ap_binaries_models"
-                                relative.startsWith("rootfs/opt/azurpilot/assets/") -> "ap_game_assets"
-                                relative.startsWith("rootfs/opt/azurpilot/log/") -> "ap_logs"
-                                relative.startsWith("rootfs/opt/azurpilot/config/") -> "ap_configuration"
-                                relative.startsWith("rootfs/opt/azurpilot/.git/") -> "ap_git"
+                            relative.startsWith("rootfs/opt/oas/.venv/") -> "runtime_python_dependencies"
+                            relative.startsWith("rootfs/opt/oas/") -> when {
+                                relative.startsWith("rootfs/opt/oas/bin/") -> "ap_binaries_models"
+                                relative.startsWith("rootfs/opt/oas/assets/") -> "ap_game_assets"
+                                relative.startsWith("rootfs/opt/oas/log/") -> "ap_logs"
+                                relative.startsWith("rootfs/opt/oas/config/") -> "ap_configuration"
+                                relative.startsWith("rootfs/opt/oas/.git/") -> "ap_git"
                                 else -> "ap_source_other"
                             }
                             else -> "runtime_system_python"
