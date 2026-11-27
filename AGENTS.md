@@ -106,20 +106,19 @@ Key subsystems:
 
 ## Branching & Dual-Layer Release Model (`tkazusa0528/OAS-Android`)
 
-This single GitHub repository hosts two independent git histories corresponding to the cold host layer and hot script layer:
+This single GitHub repository hosts two independent git histories corresponding to the cold host layer and hot script layer (2 branches total):
 
-| Layer | Local Workspace | Branches | Role & Rules |
+| Layer | Local Workspace | Remote Branch | Role & Rules |
 |---|---|---|---|
-| **Cold layer** (Android host + rootfs build) | `G:\OAS-OYM\OAS-Android` | `dev` (default), `main` | Daily Kotlin/NDK/rootfs work commits to `dev`. Fast-forward `main` to `dev` when publishing a verified `oas-android-latest` APK milestone. |
-| **Hot layer** (OAS Python runtime) | `G:\OAS-OYM\OnmyojiAutoScript` | `oas-dev`, `oas-runtime` | Installed apps auto-pull `oas-runtime` (`AutoUpdate: true`). Land and verify script changes or upstream cherry-picks on `oas-dev` first (`python deploy/android/hotupdate_gate.py`), then fast-forward `oas-runtime` to `oas-dev`. |
+| **Cold layer** (Android host + rootfs build) | `G:\OAS-OYM\OAS-Android` | `main` (default) | Android Kotlin UI, C++ privileged bridge, and rootfs build scripts. Pushing `app/**` auto-builds a ~30 MB `arm64-v8a` shell update APK (`slim`); pushing `rootfs/**` or manual `full` rebuilds the complete `arm64-v8a` rootfs + full/update APKs. |
+| **Hot layer** (OAS Python runtime) | `G:\OAS-OYM\OnmyojiAutoScript` | `oas-runtime` | Installed apps auto-pull `oas-runtime` (`AutoUpdate: true`). Always run `python deploy/android/hotupdate_gate.py` locally before committing/pushing. |
 
-When updating `rootfs/seeds/requirements-linux.txt` or `rootfs/overlays/sitecustomize.py`, copy the updated file to `G:\OAS-OYM\OnmyojiAutoScript\deploy\android\` (`requirements-linux.lock` / `sitecustomize.py`) after publishing the new APK so the hot-update gate stays in lockstep.
+When updating `rootfs/seeds/requirements-linux.txt` or `rootfs/overlays/sitecustomize.py`, copy the updated file to `G:\OAS-OYM\OnmyojiAutoScript\deploy\android\` (`requirements-linux.lock` / `sitecustomize.py`) after publishing the new full build so the hot-update gate stays in lockstep.
 
 ## CI
 
-- **`oas-android.yml`** (on `dev`/`main`) — manual `workflow_dispatch` workflow that builds Ubuntu 24.04 rootfs (`arm64-v8a`, `x86_64`), assembles signed APKs, and publishes to the `oas-android-latest` GitHub Release.
-- **`oas-hotupdate-gate.yml`** (on `oas-dev`/`oas-runtime`) — runs `deploy/android/hotupdate_gate.py --mode full` inside a frozen Python 3.10 + `sitecustomize.py` environment on every push/PR before changes reach live devices.
-- x86_64 PRoot libs are vendored in `app/app/src/main/prootLibs/x86_64/` and verified during CI.
+- **`oas-android.yml`** (on `main`) — targets native Android `arm64-v8a` only (no CI `x86_64` emulator releases; emulator builds stay local-only via `-Pazurpilot.slimApk=true -Pazurpilot.releaseAbi=x86_64`). Auto-runs `slim` (~30 MB `oas-android-update-arm64-v8a.apk`) on `app/**` pushes and `full` (`oas-android-arm64-v8a.apk` + `rootfs-arm64-v8a.tar.xz` + update APK) on `rootfs/**` pushes or manual `workflow_dispatch`.
+- **`oas-hotupdate-gate.yml`** (on `oas-runtime`) — runs `deploy/android/hotupdate_gate.py --mode full` inside a frozen Python 3.10 + `sitecustomize.py` environment on every push/PR.
 
 ## Gotchas
 

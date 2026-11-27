@@ -110,7 +110,7 @@ for rel in ('rootfs/build/build-oas.sh', 'rootfs/overlays/android_host.py', 'roo
         h.update(p.read_bytes())
 source_hash = h.hexdigest()[:10]
 manifest = {
-    'rootfs_version': os.environ['SOURCE_COMMIT'][:12],
+    'rootfs_version': f"{os.environ['SOURCE_COMMIT'][:12]}-{source_hash}",
     'source_hash': source_hash,
     'runtime': 'oas-android',
     'android_host_commit': host_commit,
