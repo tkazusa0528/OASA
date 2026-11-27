@@ -97,7 +97,7 @@ unzip -q "$WEB_ZIP" -d "$ROOTFS_DIR/opt/oas/module/server/web/gui"
 
 # 生成初始 template.json 并预热验证导入
 guest /bin/sh -c 'cd /opt/oas && OAS_ANDROID=1 .venv/bin/python seed_oas.py && rm -f config/oas.json'
-guest /bin/sh -c 'cd /opt/oas && OAS_ANDROID=1 .venv/bin/python -c "import cv2, numpy, onnxruntime, fastapi, uvicorn; import module.server.app; print(\"OAS_IMPORTS_OK\")"'
+guest /bin/sh -c 'cd /opt/oas && OAS_ANDROID=1 .venv/bin/python -c "import cv2, numpy, onnxruntime, fastapi, uvicorn, adbutils, cn2an, uiautomator2; import module.server.app; print(\"OAS_IMPORTS_OK\")"'
 mkdir -p "$ROOTFS_DIR/opt/oas/log"
 
 SOURCE_COMMIT="$SOURCE_COMMIT" REPO_ROOT="$REPO_ROOT" TARGET_ABI="$TARGET_ABI" \
