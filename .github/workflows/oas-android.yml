@@ -88,11 +88,11 @@ jobs:
                 mode="full"
               fi
             fi
-            # 若 Release 尚无 runtimes.arm64-v8a，首次自动补跑一次 full 建齐首装大包与环境包
+            # 任一原生架构缺少环境包时，自动补跑 full，避免通用壳首装无容器可取
             if [[ "$mode" == "slim" ]]; then
               if gh release download oas-android-latest -p latest.json -O /tmp/existing-latest.json --repo "$GITHUB_REPOSITORY" 2>/dev/null; then
-                if ! python3 -c "import json,sys; d=json.load(open('/tmp/existing-latest.json')); sys.exit(0 if (d.get('runtimes') or {}).get('arm64-v8a') else 1)"; then
-                  echo "Existing latest.json has no runtimes.arm64-v8a; promoting to full build"
+                if ! python3 -c "import json,sys; d=json.load(open('/tmp/existing-latest.json')); sys.exit(0 if all((d.get('runtimes') or {}).get(a) for a in ('arm64-v8a','x86_64')) else 1)"; then
+                  echo "Existing latest.json lacks a native runtime; promoting to full build"
                   mode="full"
                 fi
               else
@@ -112,10 +112,18 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   rootfs:
-    name: Build arm64-v8a Rootfs
+    name: Build ${{ matrix.abi }} Rootfs
     needs: [plan]
     if: ${{ needs.plan.outputs.mode == 'full' }}
-    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: arm64-v8a
+            runner: ubuntu-24.04-arm
+          - abi: x86_64
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -130,23 +138,23 @@ jobs:
           key: oas-rootfs-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.oas_branch }}
           restore-keys: |
             oas-rootfs-${{ runner.os }}-${{ runner.arch }}-
-      - name: Build OAS rootfs (arm64-v8a)
+      - name: Build OAS rootfs (${{ matrix.abi }})
         env:
           OAS_REPO: ${{ needs.plan.outputs.oas_repo }}
           OAS_BRANCH: ${{ needs.plan.outputs.oas_branch }}
           OAS_REF: ${{ needs.plan.outputs.oas_ref }}
-          OAS_ABI: arm64-v8a
+          OAS_ABI: ${{ matrix.abi }}
         run: bash rootfs/build/build-oas.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: rootfs-arm64-v8a
+          name: rootfs-${{ matrix.abi }}
           path: |
             dist/rootfs.tar.xz
             dist/BUILD_MANIFEST
           retention-days: 14
 
   apk:
-    name: Build arm64-v8a APK (${{ needs.plan.outputs.mode }})
+    name: Build universal update and ARM64 full APK (${{ needs.plan.outputs.mode }})
     needs: [plan, rootfs]
     if: ${{ always() && needs.plan.result == 'success' && (needs.plan.outputs.mode == 'slim' || needs.rootfs.result == 'success') }}
     runs-on: ubuntu-24.04
@@ -163,6 +171,11 @@ jobs:
         with:
           name: rootfs-arm64-v8a
           path: .tmp/oas-artifact/arm64-v8a
+      - if: ${{ needs.plan.outputs.mode == 'full' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: rootfs-x86_64
+          path: .tmp/oas-artifact/x86_64
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -197,7 +210,7 @@ jobs:
             echo "key_alias=androiddebugkey" >> "$GITHUB_OUTPUT"
             echo "key_password=android" >> "$GITHUB_OUTPUT"
           fi
-      - name: Build OAS Android APK (arm64-v8a)
+      - name: Build universal update and ARM64 full APK
         id: meta
         env:
           BUILD_MODE: ${{ needs.plan.outputs.mode }}
@@ -215,8 +228,9 @@ jobs:
 
           # 始终产出 ~30MB 纯壳更新包（已装手机 App 内秒更，保留原有运行环境）
           rm -f app/src/main/assets/rootfs/rootfs.tar.xz app/src/main/assets/rootfs/BUILD_MANIFEST
-          ./gradlew :app:assembleRelease -Pazurpilot.releaseAbi=arm64-v8a -Pazurpilot.slimApk=true "${gradle_args[@]}"
-          cp app/build/outputs/apk/release/*.apk "../dist/oas-android-update-arm64-v8a.apk"
+          ./gradlew :app:assembleRelease -Pazurpilot.slimApk=true "${gradle_args[@]}"
+          cp app/build/outputs/apk/release/*.apk "../dist/oas-android-update.apk"
+          python3 scripts/check_apk_runtime_arch.py ../dist/oas-android-update.apk --abis arm64-v8a x86_64
 
           # full 模式同步产出 ~374MB 首装离线完整包 + 独立环境归档
           if [[ "$BUILD_MODE" == "full" ]]; then
@@ -226,6 +240,9 @@ jobs:
             cp app/build/outputs/apk/release/*.apk "../dist/oas-android-arm64-v8a.apk"
             cp "../.tmp/oas-artifact/arm64-v8a/rootfs.tar.xz" "../dist/rootfs-arm64-v8a.tar.xz"
             cp "../.tmp/oas-artifact/arm64-v8a/BUILD_MANIFEST" "../dist/BUILD_MANIFEST"
+            python3 scripts/check_apk_runtime_arch.py ../dist/oas-android-arm64-v8a.apk --abis arm64-v8a
+            cp "../.tmp/oas-artifact/x86_64/rootfs.tar.xz" "../dist/rootfs-x86_64.tar.xz"
+            cp "../.tmp/oas-artifact/x86_64/BUILD_MANIFEST" "../dist/BUILD_MANIFEST-x86_64"
             rm -f app/src/main/assets/rootfs/rootfs.tar.xz app/src/main/assets/rootfs/BUILD_MANIFEST
           fi
 
@@ -258,8 +275,7 @@ jobs:
           VERSION_NAME: ${{ needs.apk.outputs.version_name }}
         run: |
           set -euo pipefail
-          NOTES=$'本 Release 仅面向原生安卓真机（`arm64-v8a`），由构建流水线自动滚动覆盖更新：\n\n- **新手机首次安装**：下载 `oas-android-arm64-v8a.apk`（内置完整运行环境，装上即可离线解压使用）。\n- **已安装手机更新**：直接在 App 内点击「检查更新」，会自动仅下载约 30MB 的 `oas-android-update-arm64-v8a.apk` 覆盖安装，完整保留原有运行环境与配置。\n- `rootfs-arm64-v8a.tar.xz` 与 `latest.json` 由 App 自动读取，无需手动下载。'
-
+          NOTES=$'Android 原生应用：手机与模拟器共用通用更新包 oas-android-update.apk，执行器与容器按设备架构匹配。ARM64 手机首装保留完整包。模拟器若错误选择 ARM 转译 ABI，需使用原生 ABI 安装参数，应用会保留数据并拦截混装启动。'
           if ! gh release view oas-android-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create oas-android-latest --repo "$GITHUB_REPOSITORY" \
               --title "OAS Android" \
@@ -292,16 +308,17 @@ jobs:
               except Exception:
                   prev = {}
 
-          update_apk = dist / 'oas-android-update-arm64-v8a.apk'
+          update_apk = dist / 'oas-android-update.apk'
           manifest = {
               'versionCode': int(os.environ['VERSION_CODE']),
               'versionName': os.environ['VERSION_NAME'],
               'updateApks': {
-                  'arm64-v8a': {
+                  abi: {
                       'url': f'{base}/{update_apk.name}',
                       'sha256': sha256_file(update_apk),
                       'size': update_apk.stat().st_size,
-                  }
+                      'supportedAbis': ['arm64-v8a', 'x86_64'],
+                  } for abi in ('arm64-v8a', 'x86_64')
               },
           }
 
@@ -312,25 +329,27 @@ jobs:
                       'url': f'{base}/{full_apk.name}',
                       'sha256': sha256_file(full_apk),
                       'size': full_apk.stat().st_size,
+                      'supportedAbis': ['arm64-v8a'],
                   }
               }
           elif isinstance(prev.get('fullApks'), dict) and prev['fullApks'].get('arm64-v8a'):
               manifest['fullApks'] = {'arm64-v8a': prev['fullApks']['arm64-v8a']}
 
-          rootfs_xz = dist / 'rootfs-arm64-v8a.tar.xz'
-          build_manifest = dist / 'BUILD_MANIFEST'
-          if rootfs_xz.is_file() and build_manifest.is_file():
-              bm = json.loads(build_manifest.read_text(encoding='utf-8'))
-              manifest['runtimes'] = {
-                  'arm64-v8a': {
+          manifest['runtimes'] = {}
+          for abi in ('arm64-v8a', 'x86_64'):
+              rootfs_xz = dist / f'rootfs-{abi}.tar.xz'
+              build_manifest = dist / ('BUILD_MANIFEST' if abi == 'arm64-v8a' else 'BUILD_MANIFEST-x86_64')
+              if rootfs_xz.is_file() and build_manifest.is_file():
+                  bm = json.loads(build_manifest.read_text(encoding='utf-8'))
+                  assert bm['rootfs_arch'] == abi
+                  manifest['runtimes'][abi] = {
                       'version': bm['rootfs_version'],
                       'url': f'{base}/{rootfs_xz.name}',
                       'sha256': sha256_file(rootfs_xz),
                       'size': rootfs_xz.stat().st_size,
                   }
-              }
-          elif isinstance(prev.get('runtimes'), dict) and prev['runtimes'].get('arm64-v8a'):
-              manifest['runtimes'] = {'arm64-v8a': prev['runtimes']['arm64-v8a']}
+              elif isinstance(prev.get('runtimes'), dict) and prev['runtimes'].get(abi):
+                  manifest['runtimes'][abi] = prev['runtimes'][abi]
 
           (dist / 'latest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
           print(json.dumps(manifest, indent=2))
@@ -339,7 +358,9 @@ jobs:
           # 清理历史遗留的模拟器产物
           gh release delete-asset oas-android-latest oas-android-x86_64.apk -y --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
 
-          upload_files=(dist/latest.json dist/oas-android-update-arm64-v8a.apk)
+          upload_files=(dist/latest.json dist/oas-android-update.apk)
           [[ -f dist/oas-android-arm64-v8a.apk ]] && upload_files+=(dist/oas-android-arm64-v8a.apk)
-          [[ -f dist/rootfs-arm64-v8a.tar.xz ]] && upload_files+=(dist/rootfs-arm64-v8a.tar.xz)
+          for abi in arm64-v8a x86_64; do
+            [[ ! -f "dist/rootfs-$abi.tar.xz" ]] || upload_files+=("dist/rootfs-$abi.tar.xz")
+          done
           gh release upload oas-android-latest "${upload_files[@]}" --clobber --repo "$GITHUB_REPOSITORY"

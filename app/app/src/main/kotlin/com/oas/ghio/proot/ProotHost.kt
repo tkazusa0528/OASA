@@ -283,6 +283,11 @@ class ProotHost(
             fail("libproot-loader.so 缺失")
             return false
         }
+        RuntimeArch.incompatibility(app, rootfsDir)?.let { message ->
+            Timber.e("Runtime architecture check failed: %s", message)
+            fail(message)
+            return false
+        }
         return true
     }
 

@@ -41,21 +41,23 @@ data class AppUpdateInfo(
 )
 
 /**
- * 按设备架构选择更新包；旧清单在 x86_64 上优先使用专用完整包，避免模拟器切到 ARM 转译。
+ * 按设备架构及显式支持声明选择更新包，拒绝无法确认架构的旧链接。
  *
- * Selects an update by device ABI. Legacy manifests prefer an x86_64 full APK on x86_64 devices
- * so emulator installers cannot switch the app to ARM translation.
+ * Selects updates by device ABI and explicit support declarations, rejecting ambiguous legacy links.
  */
 internal fun parseAppUpdateInfo(json: JSONObject, abi: String?): AppUpdateInfo? {
     val artifact = json.optJSONObject("updateApks")?.optJSONObject(abi.orEmpty())
         ?: if (abi == RuntimeArch.X86_64) json.optJSONObject("fullApks")?.optJSONObject(abi) else null
-    if (artifact == null && !json.has("apkUrl")) return null
+    // 旧式无架构声明的链接可能是 ARM 包，不能向模拟器盲目回退。
+    if (artifact == null) return null
+    val supported = artifact.optJSONArray("supportedAbis") ?: return null
+    if ((0 until supported.length()).none { supported.optString(it) == abi }) return null
     return AppUpdateInfo(
         versionCode = json.getInt("versionCode"),
         versionName = json.getString("versionName"),
-        apkUrl = artifact?.getString("url") ?: json.getString("apkUrl"),
-        apkSha256 = artifact?.getString("sha256") ?: json.getString("apkSha256"),
-        apkSize = artifact?.getLong("size") ?: json.getLong("apkSize"),
+        apkUrl = artifact.getString("url"),
+        apkSha256 = artifact.getString("sha256"),
+        apkSize = artifact.getLong("size"),
     ).also {
         require(ReleaseUrls.isReleaseUrl(it.apkUrl))
         require(it.apkSha256.matches(Regex("[0-9a-f]{64}")))

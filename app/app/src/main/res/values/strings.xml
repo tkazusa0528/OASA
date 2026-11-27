@@ -1204,4 +1204,5 @@
     <string name="settings_web_console_update_downloading">下载中 %1$s</string>
     <string name="settings_web_console_update_extracting">正在替换网页目录…</string>
     <string name="settings_web_console_update_failed">更新失败：%1$s</string>
+    <string name="runtime_arch_mismatch">运行架构不一致：设备 %1$s，proot %2$s，loader %3$s，Python %4$s，容器 %5$s。已停止启动并保留数据，请使用与设备匹配的安装方式修复宿主。</string>
 </resources>

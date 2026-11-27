@@ -1188,4 +1188,5 @@
     <string name="settings_web_console_update_downloading">下载中 %1$s</string>
     <string name="settings_web_console_update_extracting">正在替换网页目录…</string>
     <string name="settings_web_console_update_failed">更新失败：%1$s</string>
+    <string name="runtime_arch_mismatch">実行アーキテクチャが一致しません：端末 %1$s、proot %2$s、loader %3$s、Python %4$s、コンテナ %5$s。起動を停止し、データを保持しました。端末に適合するインストール方法でホストを修復してください。</string>
 </resources>

@@ -1205,4 +1205,5 @@
     <string name="settings_web_console_update_downloading">Downloading %1$s</string>
     <string name="settings_web_console_update_extracting">Replacing web directory…</string>
     <string name="settings_web_console_update_failed">Update failed: %1$s</string>
+    <string name="runtime_arch_mismatch">Runtime architecture mismatch: device %1$s, proot %2$s, loader %3$s, Python %4$s, rootfs %5$s. Startup stopped; data preserved. Repair the host using installation options matching the device.</string>
 </resources>

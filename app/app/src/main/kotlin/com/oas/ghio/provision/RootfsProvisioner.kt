@@ -407,6 +407,10 @@ class RootfsProvisioner(
             if (!rootDir.exists() && previous.exists()) {
                 check(previous.renameTo(rootDir)) { "cannot restore previous rootfs" }
             }
+            // 已有容器架构不一致时保留现场，不能把它误判为缺失而覆盖部署。
+            if (File(rootDir, MANIFEST_REL).isFile) {
+                RuntimeArch.incompatibility(app, rootDir)?.let { throw IOException(it) }
+            }
             if (!isInstalled()) {
                 if (!installIfMissing) {
                     _state.value = ProvisionState.NotInstalled
@@ -444,6 +448,7 @@ class RootfsProvisioner(
      * the manifest version, python is present.
      */
     internal fun isInstalled(): Boolean {
+        if (RuntimeArch.incompatibility(app, rootDir) != null) return false
         val deviceAbi = RuntimeArch.deviceAbi() ?: return false
         val manifest = readManifest { it } ?: return false
         val version = parseVersion(manifest) ?: return false
