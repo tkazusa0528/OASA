@@ -1,11 +1,21 @@
-# AGENTS.md — AzurPilot for Android
+# AGENTS.md — OAS Android
 
 ## What this repo is
 
-An Android host app (Kotlin / Jetpack Compose) that bundles a PRoot-based Ubuntu
-24.04 runtime to run [AzurPilot](https://github.com/wess09/AzurPilot) — a game
-automation tool — entirely on-device, without a PC or root access.
-License: AGPL-3.0. Package: `com.oas.ghio`.
+An Android host (Kotlin / Jetpack Compose) for OAS Python, inherited from AzurPilot for Android.
+Read [the project contract](doc/project-contract.md) before architecture, build, installation,
+update or release work. It defines current ownership, evidence and validation boundaries.
+Application ID: `com.oas.oas`; source namespace/JNI/AIDL identifiers retain `com.oas.ghio`.
+Preserve inherited licenses and compatibility identifiers.
+
+## Approval and recovery
+
+- Questions and inspection requests are read-only. Present affected files, validation and recovery
+  before changes; installation, restart and publication must be explicitly included in approval.
+- Recheck branch, full HEAD, index and worktree after approval. Preserve user changes, create and
+  verify a local recovery reference, and retain exact copies and SHA-256 for replaced files.
+- Validate independent changes, review staging, and commit locally using the acting agent's
+  identity and `Agent:` trailer. Report commits and recovery points. Push only with explicit approval.
 
 ## Repository layout
 
@@ -17,7 +27,7 @@ License: AGPL-3.0. Package: `com.oas.ghio`.
 | `app/annotation-api/`, `app/ksp-processor/` | `@PrefSchema` / `@PrefKey` KSP code-gen for DataStore preferences |
 | `app/hidden-api/` | Kotlin compile-only stubs for hidden Android framework APIs |
 | `app/app/src/main/native/` | C++17 NDK bridge library (capture, input injection, frame buffer) |
-| `app/app/src/main/prootLibs/` | PRoot nine-library set shipped as `jniLibs` (arm64 committed; x86_64 fetched by CI script) |
+| `app/app/src/main/prootLibs/` | Committed ARM64 and x86_64 native executors shipped as `jniLibs` |
 | `rootfs/` | CI build scripts (`build/`), Python overlay shims (`overlays/`), seed configs (`seeds/`), and tests for the Ubuntu rootfs |
 | `doc/` | Bilingual (zh-CN + en) Google-style technical documentation |
 | `docs/` | Screenshots used in READMEs |
@@ -34,40 +44,42 @@ License: AGPL-3.0. Package: `com.oas.ghio`.
 
 ## Build & verify
 
-```bash
-# Fast compile check (preferred — unit tests have orphaned stubs that won't compile).
-# -x skips the bundled-runtime verify task, which fails when rootfs.tar.xz is absent:
-cd app && ./gradlew compileDebugKotlin -x verifyBundledAzurPilotRuntime
-
-# Slim debug APK (no rootfs required):
-cd app && ./gradlew assembleDebug
-
-# Full release APK (needs rootfs.tar.xz + BUILD_MANIFEST in assets/rootfs/,
-# plus keystore/ signing config):
-cd app && ./gradlew assembleRelease
+```powershell
+# From repository root: read-only build preflight and universal local-test APK:
+.\build-local.ps1 -CheckOnly
+.\build-local.ps1 -Mode Slim -Abi universal -Variant release -Signing Debug
 
 # i18n consistency check (values/ zh-CN base vs values-en/):
 python app/scripts/check_i18n_strings.py
+
+# Kotlin check without the absent bundled-rootfs gate or orphaned unit tests:
+Push-Location app
+try { .\gradlew.bat compileDebugKotlin -x verifyBundledAzurPilotRuntime }
+finally { Pop-Location }
 ```
 
 **Do not run `:app:testDebugUnitTest`** — the test source set has orphaned tests
 that fail to compile. Use `compileDebugKotlin` to validate Kotlin changes.
+Run `python tools/test_local_build.py` for build transaction changes and
+`python app/scripts/verify_runtime_arch.py` for architecture/update-selection changes.
+Check actual APKs with `app/scripts/check_apk_runtime_arch.py` and save provenance with
+`app/scripts/record_apk_artifact.py`. A build does not authorize installation or publication.
 
 ## Architecture essentials
 
-The app has two layers connected over `127.0.0.1:25548`:
+The active OAS control path is described in [architecture.md](doc/architecture.md):
 
 1. **App shell** (Kotlin/Compose process) — UI, settings, privileged services
    (Shizuku or root via `app_process`), virtual display management, and the
    native bridge for screen capture and input injection.
-2. **PRoot runtime** (Ubuntu 24.04, Python 3.14) — upstream AzurPilot with
-   WebUI, WebSocket gateway (`/api/v1/ws`), and a thin Android API
-   (`/android/*`).
+2. **PRoot runtime** — OAS Python with native task/config/statistics routes, log SSE,
+   embedded `/gui/` and the thin `/android/*` process-control API. The deployed manifest
+   determines Python and ABI versions; build defaults live in `rootfs/build/build-oas.sh`.
 
 Key subsystems:
 - **RootfsProvisioner** (`provision/`) — first-time deploy & upgrade of the runtime
 - **ProotHost** (`proot/`) — spawns and supervises the PRoot session; stdin-pipe keepalive
-- **AzurPilotGateway** (`proot/`) — single WebSocket subscriber to the runtime
+- **OasConsoleRepository / OasApiClient** (`oas/`) — native OAS console data and log SSE
 - **Privileged service** (`privileged/`, `remote/`) — virtual display + bridge; runs in a separate process
 - **KeepAlive** (`keepalive/`) — four-fold background persistence (silent audio, 1px overlay, CompanionDeviceService, accessibility daemon)
 - **AppWidget** (`widget/`) — Jetpack Glance 1.1.1 MD3 widgets
@@ -77,7 +89,7 @@ Key subsystems:
 ### Kotlin / Compose
 - **Source directories**: keep Kotlin sources in `src/<sourceSet>/kotlin/`, including framework API stubs; do not add Java sources or use `java/` source directories.
 - **DI**: Koin (module files in `di/`). No Hilt/Dagger.
-- **Theme**: Material 3 only. Reuse the existing app theme and Material 3 components.
+- **Theme**: reuse existing App components and the current theme; do not change UI frameworks as cleanup.
 - **DataStore preferences**: annotate with `@PrefSchema`; KSP generates accessors. Keys follow camelToSnakeCase mapping (`useGithubMirror` → `use_github_mirror`). Migrations must use the snake_case raw key strings.
 - **Logging**: Timber. No `Log.d/i/w/e` directly.
 - **Serialization**: `kotlinx.serialization` (JSON). No Gson/Moshi.
@@ -106,18 +118,22 @@ Key subsystems:
 
 ## Branching & Dual-Layer Release Model (`tkazusa0528/OAS-Android`)
 
-This single GitHub repository hosts two independent git histories corresponding to the cold host layer and hot script layer (2 branches total):
+This GitHub repository hosts independent cold-host and hot-script histories:
 
 | Layer | Local Workspace | Remote Branch | Role & Rules |
 |---|---|---|---|
-| **Cold layer** (Android host + rootfs build) | `G:\OAS-OYM\OAS-Android` | `main` (default) | Android Kotlin UI, C++ privileged bridge, and rootfs build scripts. Pushing `app/**` auto-builds a ~30 MB `arm64-v8a` shell update APK (`slim`); pushing `rootfs/**` or manual `full` rebuilds the complete `arm64-v8a` rootfs + full/update APKs. |
-| **Hot layer** (OAS Python runtime) | `G:\OAS-OYM\OnmyojiAutoScript` | `oas-runtime` | Installed apps auto-pull `oas-runtime` (`AutoUpdate: true`). Always run `python deploy/android/hotupdate_gate.py` locally before committing/pushing. |
+| **Cold layer** (Android host + rootfs build) | `G:\OAS-OYM\OAS-Android` | `main` (default) | Native UI, privileged bridge and host builds. See the current artifact contract in `doc/release-channel.md`; local workflow changes do not prove a published release. |
+| **Hot layer** (OAS Python runtime) | `G:\OAS-OYM\OnmyojiAutoScript` | `oas-runtime` | Follow that checkout's AGENTS.md and hotupdate gate. Update behavior depends on deployed configuration; host approval does not authorize hot-layer changes or pushes. |
 
-When updating `rootfs/seeds/requirements-linux.txt` or `rootfs/overlays/sitecustomize.py`, copy the updated file to `G:\OAS-OYM\OnmyojiAutoScript\deploy\android\` (`requirements-linux.lock` / `sitecustomize.py`) after publishing the new full build so the hot-update gate stays in lockstep.
+When dependency locks or sitecustomize overlays change, include both cold and hot copies in the
+approval/validation plan so the frozen rootfs and hotupdate gate remain aligned. Do not silently
+edit the other checkout or assume publication has already happened.
 
 ## CI
 
-- **`oas-android.yml`** (on `main`) — targets native Android `arm64-v8a` only (no CI `x86_64` emulator releases; emulator builds stay local-only via `-Pazurpilot.slimApk=true -Pazurpilot.releaseAbi=x86_64`). Auto-runs `slim` (~30 MB `oas-android-update-arm64-v8a.apk`) on `app/**` pushes and `full` (`oas-android-arm64-v8a.apk` + `rootfs-arm64-v8a.tar.xz` + update APK) on `rootfs/**` pushes or manual `workflow_dispatch`.
+- **`oas-android.yml`** (on `main`) — plans a universal slim update, an ARM64 full APK and
+  two native rootfs builds. Verify actual artifacts and remote results separately. Consult
+  `doc/multi-arch.md` for MuMu installation and mixed-ABI protection.
 - **`oas-hotupdate-gate.yml`** (on `oas-runtime`) — runs `deploy/android/hotupdate_gate.py --mode full` inside a frozen Python 3.10 + `sitecustomize.py` environment on every push/PR.
 
 ## Gotchas
@@ -130,7 +146,9 @@ When updating `rootfs/seeds/requirements-linux.txt` or `rootfs/overlays/sitecust
 
 ## Docs to read before sensitive changes
 
+- [`doc/project-contract.md`](doc/project-contract.md) — current ownership and sources of truth
+- [`handoff/latest.md`](handoff/latest.md) — current handoff; older records remain historical
 - [`doc/architecture.md`](doc/architecture.md) — full system architecture (bilingual)
-- [`doc/runtime-provisioning.md`](doc/runtime-provisioning.md) — rootfs deploy/upgrade lifecycle
+- [`doc/runtime-provisioning.md`](doc/runtime-provisioning.md) — inherited details; cross-check the current project contract
 - [`doc/release-channel.md`](doc/release-channel.md) — dual update channels (app + runtime)
 - [`doc/multi-arch.md`](doc/multi-arch.md) — ARM64 + x86_64 support constraints

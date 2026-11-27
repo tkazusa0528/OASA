@@ -1,112 +1,41 @@
-# 多架构支持 / Multi-architecture support
-
-> 本文说明当前支持的设备架构、CI 构建矩阵、产物对应关系与 32 位架构不可行的原因。
-> This document lists the supported device architectures, the CI build matrix, the
-> artifact mapping, and why 32-bit ABIs are not feasible.
+# 多架构与安装 / Architecture and installation
 
 ## 中文
 
-### 支持矩阵
+| 设备原生 ABI | rootfs | 本地/CI 容器构建宿主 |
+|---|---|---|
+| arm64-v8a | arm64 | 原生 aarch64 Linux |
+| x86_64 | amd64 | 原生 x86_64 Linux |
 
-| Android ABI | Ubuntu 架构 | CI Runner | 状态 |
-|---|---|---|---|
-| `arm64-v8a` | arm64 | `ubuntu-24.04-arm`（Graviton 原生） | ✅ 完整支持 |
-| `x86_64` | amd64 | `ubuntu-24.04`（原生） | ✅ 完整支持 |
-| `armeabi-v7a` | armhf | — | ❌ 不可行，见下 |
-| `x86`（i686） | i386 | — | ❌ 不可行，见下 |
+PRoot 不做指令翻译。设备原生 ABI、libproot.so、libproot-loader.so、Python ELF 与 BUILD_MANIFEST.rootfs_arch 必须一致。RuntimeArch 在启动和已有容器的部署检查中拦截混装；保留数据，不把混装容器当成缺失而覆盖。
 
-proot 不做指令翻译，rootfs 架构与设备 ABI 必须一一对应。
-`provision/RuntimeArch.kt` 的 `SUPPORTED` 列表是唯一裁决点。
+### 同一应用的产物
 
-### 产物对应关系
+- 通用轻量更新 APK：两种原生执行器，不含 rootfs。
+- ARM64 完整首装 APK：ARM64 执行器及同架构容器。
+- 环境包：两种 rootfs 分别构建；用户配置和热层源码不靠覆盖 APK 更新。
 
-- CI `build` job 按 `strategy.matrix` 并行构建两份 rootfs，产物名
-  `rootfs-<abi>`；`BUILD_MANIFEST` 写入 `rootfs_arch`。
-- `apk` job 构建五个包：
-  1. per-arch 完整 APK：`-Pazurpilot.releaseAbi=<abi>` 收窄 ABI，
-     Gradle 的 `verifyBundledAzurPilotRuntime` 校验内置 rootfs 的
-     `rootfs_arch` 与之一致；
-  2. 按架构轻量包：同样收窄 ABI，不内置 rootfs，供新版 App 更新；
-  3. 通用轻量包：双 ABI 的 proot 库，保留旧版更新兼容；
-  4. 产物命名 `AzurPilot-Android-<ver>-<abi>-full.apk`、`...-<abi>-update.apk` 与 `...-update.apk`。
-- App 侧 `RuntimeArch.deviceAbi()` 取 `Build.SUPPORTED_ABIS` 中第一个受支持
-  ABI；内置包架构不符时自动改走 Release 下载对应架构。
-  MuMu 可能将通用 APK 优先安装为 ARM 转译；x86_64 设备应安装专用包，更新时也按架构选择。
+当前 CI 文件见 `.github/workflows/oas-android.yml`。rootfs job 使用双原生 runner；本地修改不证明远端构建已通过。精确产物名和清单见 [发布通道](release-channel.md)。
 
-### 32 位架构为何不可行
+### MuMu 的实际限制
 
-- **依赖缺失**：上游锁定的核心依赖均无 armv7/i686 的 Linux wheel——
-  onnxruntime（连 sdist 都没有）、numpy、scipy、opencv-python、numba
-  （llvmlite 需自编 LLVM）。`uv sync --frozen` 在这些平台上无法解析。
-- **Python 缺位**：python-build-standalone 无 Linux i686 的 3.14 构建，
-  而上游 `requires-python` 钉在 `>=3.14.6`。
-- **系统底座缺位**：ubuntu-base 24.04 不提供 i386 包。
-- GitHub Actions 机制本身可以跑 armhf（qemu-user-static + binfmt），
-  但依赖层无法满足，强行构建只会产出缺 OCR 能力的废包。
+普通安装可能优先选择 ARM 转译，即使通用 APK 也包含 x86_64。先备份并核对签名，在获批安装范围内使用同一通用包：
 
-### 新增架构的步骤
+```powershell
+adb -s <serial> install -r --abi x86_64 <universal.apk>
+adb -s <serial> shell dumpsys package com.oas.oas
+```
 
-1. `provision/RuntimeArch.kt` 的 `SUPPORTED` 增加条目。
-2. `rootfs/build/build-azurpilot.sh` 的 case 表增加 ABI → Ubuntu 架构 →
-   宿主架构映射。
-3. `.github/workflows/rootfs.yml` 的 `build.matrix.include` 增加一行
-   （runner 必须为目标架构原生）。
-4. 确认该平台的全量 Python wheel 可解析（先跑一次 `uv sync --dry-run`）。
+核对 primaryCpuAbi、实际执行器和原入口启动结果。不要通过卸载清数据处理架构不一致，也不要用旧专用 APK 冒充当前版本。ARM64 手机使用其原生执行器，不需要上述模拟器参数。
+
+本轮未验证 32 位架构。增加架构必须同时完成原生库、Python 依赖、rootfs、构建校验和实际设备验证，不能只增加 ABI 字符串。
 
 ## English
 
-### Support matrix
+ARM64 devices require arm64 rootfs built on native aarch64 Linux; x86_64 devices require amd64 rootfs built on native x86_64 Linux. PRoot does not translate instructions. Device ABI, proot, loader, Python ELF and manifest must agree. RuntimeArch blocks mixed installations without overwriting existing data.
 
-| Android ABI | Ubuntu arch | CI runner | Status |
-|---|---|---|---|
-| `arm64-v8a` | arm64 | `ubuntu-24.04-arm` (native Graviton) | ✅ Fully supported |
-| `x86_64` | amd64 | `ubuntu-24.04` (native) | ✅ Fully supported |
-| `armeabi-v7a` | armhf | — | ❌ Not feasible; see below |
-| `x86` (i686) | i386 | — | ❌ Not feasible; see below |
+One universal lightweight update contains both executors and no rootfs. The ARM64 full installer bundles matching executors/rootfs; containers are built separately for each architecture. The current workflow uses two native runners, but local workflow edits do not prove remote CI success. See [release-channel.md](release-channel.md) for artifact names.
 
-proot performs no instruction translation, so the rootfs architecture must
-match the device ABI exactly. The `SUPPORTED` list in
-`provision/RuntimeArch.kt` is the single decision point.
+MuMu may prefer ARM translation even for universal APKs. Back up data and verify certificates before authorized installation; select x86_64 explicitly with the command above, inspect primaryCpuAbi and validate the original entry. Do not uninstall user data or substitute an outdated dedicated APK. Native ARM64 phones do not need the emulator ABI argument.
 
-### Artifact mapping
-
-- The CI `build` job builds two rootfs images in parallel through
-  `strategy.matrix`, with artifacts named `rootfs-<abi>`; `BUILD_MANIFEST`
-  records `rootfs_arch`.
-- The `apk` job builds five packages:
-  1. Per-arch full APKs: `-Pazurpilot.releaseAbi=<abi>` narrows the ABI, and
-     the Gradle `verifyBundledAzurPilotRuntime` task checks that the bundled
-     rootfs `rootfs_arch` matches;
-  2. Per-arch slim APKs: the same ABI filter, no rootfs, used by newer app updaters;
-  3. A universal slim APK: proot libraries for both ABIs, retained for older updaters;
-  4. Output names: `AzurPilot-Android-<ver>-<abi>-full.apk`, `...-<abi>-update.apk`, and
-     `...-update.apk`.
-- On the app side, `RuntimeArch.deviceAbi()` picks the first supported entry
-  in `Build.SUPPORTED_ABIS`; when a bundled rootfs has a different arch, the
-  app falls back to the release download for the matching ABI.
-  MuMu may install a universal APK in ARM translation mode. x86_64 devices should use dedicated
-  APKs, including architecture-specific updates.
-
-### Why 32-bit ABIs are not feasible
-
-- **Missing dependencies**: the upstream-pinned core dependencies publish no
-  armv7/i686 Linux wheels — onnxruntime (not even an sdist), numpy, scipy,
-  opencv-python, and numba (llvmlite would require building LLVM).
-  `uv sync --frozen` cannot resolve on those platforms.
-- **Missing Python**: python-build-standalone publishes no Linux i686 build
-  of 3.14, while upstream pins `requires-python` to `>=3.14.6`.
-- **Missing base image**: ubuntu-base 24.04 ships no i386 tarball.
-- GitHub Actions itself can run armhf (qemu-user-static + binfmt), but the
-  dependency layer cannot be satisfied; forcing a build would only produce a
-  package without OCR capability.
-
-### Adding a new architecture
-
-1. Add the entry to `SUPPORTED` in `provision/RuntimeArch.kt`.
-2. Extend the case table in `rootfs/build/build-azurpilot.sh`
-   (ABI → Ubuntu arch → host arch).
-3. Add a line to `build.matrix.include` in
-   `.github/workflows/rootfs.yml` (the runner must be native to the target
-   architecture).
-4. Confirm the full Python wheel set resolves on that platform
-   (run `uv sync --dry-run` first).
+32-bit architectures are not validated. Adding one requires native executors, Python dependencies, rootfs, packaging checks and actual device tests, not just a new ABI string.
