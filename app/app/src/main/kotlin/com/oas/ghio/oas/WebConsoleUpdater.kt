@@ -111,6 +111,6 @@ class WebConsoleUpdater(
 
     companion object {
         const val OASX_WEB_URL =
-            "https://github.com/tkazusa0528/OAS-Android/releases/download/oasx-web-latest/oasx-web.zip"
+            "https://github.com/tkazusa0528/OASX-self/releases/download/oasx-web-latest/oasx-web.zip"
     }
 }

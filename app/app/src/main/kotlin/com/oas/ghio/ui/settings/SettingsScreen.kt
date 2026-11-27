@@ -1109,7 +1109,7 @@ fun AboutSettingsPage(
             add(
                 com.oas.ghio.ui.ksu.screen.about.LinkInfo(
                     stringResource(R.string.settings_about_repository),
-                    "https://github.com/tkazusa0528/OAS-Android",
+                    "https://github.com/tkazusa0528/OASA",
                     icon = Icons.Outlined.Code,
                 )
             )
@@ -1478,10 +1478,10 @@ fun RuntimeSettingsPage(
                 }
             }
             var repoDraft by remember(hot?.repo) {
-                mutableStateOf(hot?.repo?.ifBlank { "https://github.com/tkazusa0528/OAS-Android" } ?: "https://github.com/tkazusa0528/OAS-Android")
+                mutableStateOf(hot?.repo?.ifBlank { "https://github.com/tkazusa0528/OnmyojiAutoScript" } ?: "https://github.com/tkazusa0528/OnmyojiAutoScript")
             }
             var branchDraft by remember(hot?.branch) {
-                mutableStateOf(hot?.branch?.ifBlank { "oas-runtime" } ?: "oas-runtime")
+                mutableStateOf(hot?.branch?.ifBlank { "self" } ?: "self")
             }
             OutlinedTextField(
                 value = repoDraft,
@@ -1493,7 +1493,7 @@ fun RuntimeSettingsPage(
             OutlinedTextField(
                 value = branchDraft,
                 onValueChange = { branchDraft = it },
-                labelText = "分支名称 (如 oas-runtime / self)",
+                labelText = "分支名称 (如 self / dev)",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )

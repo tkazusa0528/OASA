@@ -116,25 +116,25 @@ Key subsystems:
 - C++17, CMake 3.22.1, `c++_shared` STL.
 - Bridge library handles virtual display frame buffer, screen capture, and input injection.
 
-## Branching & Dual-Layer Release Model (`tkazusa0528/OAS-Android`)
+## Three-Repository Decoupled Model (`tkazusa0528`)
 
-This GitHub repository hosts independent cold-host and hot-script histories:
+Following the upstream `LGG686` three-repository architecture, host, Python script, and web UI live in independent repositories:
 
-| Layer | Local Workspace | Remote Branch | Role & Rules |
+| Layer | Local Workspace | Remote Repository & Branch | Role & Rules |
 |---|---|---|---|
-| **Cold layer** (Android host + rootfs build) | `G:\OAS-OYM\OAS-Android` | `main` (default) | Native UI, privileged bridge and host builds. See the current artifact contract in `doc/release-channel.md`; local workflow changes do not prove a published release. |
-| **Hot layer** (OAS Python runtime) | `G:\OAS-OYM\OnmyojiAutoScript` | `oas-runtime` | Follow that checkout's AGENTS.md and hotupdate gate. Update behavior depends on deployed configuration; host approval does not authorize hot-layer changes or pushes. |
+| **Android Host** (this repo) | `G:\OAS-OYM\v2\OASA` | `tkazusa0528/OASA` (`main`) | Thin native console, privileged bridge, proot lifecycle and rootfs packaging. Releases publish to `oas-android-latest`. |
+| **OAS Script** (hot layer) | `G:\OAS-OYM\v2\OnmyojiAutoScript` | `tkazusa0528/OnmyojiAutoScript` (`self`, upstream `master`/`dev`) | OAS Python tasks, `oasaos` bridge client and thin `/android/*` routes. Validated by `hotupdate_gate.py`. |
+| **OASX Web** (`/gui/` bundle) | `G:\OAS-OYM\v2\OASX-self` | `tkazusa0528/OASX-self` (`self`) | Publishes rolling `oasx-web-latest/oasx-web.zip` mounted at `/gui/`. |
 
-When dependency locks or sitecustomize overlays change, include both cold and hot copies in the
+When dependency locks or sitecustomize overlays change, include both host (`OASA`) and script (`OnmyojiAutoScript@self`) in the
 approval/validation plan so the frozen rootfs and hotupdate gate remain aligned. Do not silently
 edit the other checkout or assume publication has already happened.
 
 ## CI
 
-- **`oas-android.yml`** (on `main`) — plans a universal slim update, an ARM64 full APK and
-  two native rootfs builds. Verify actual artifacts and remote results separately. Consult
-  `doc/multi-arch.md` for MuMu installation and mixed-ABI protection.
-- **`oas-hotupdate-gate.yml`** (on `oas-runtime`) — runs `deploy/android/hotupdate_gate.py --mode full` inside a frozen Python 3.10 + `sitecustomize.py` environment on every push/PR.
+- **`oas-android.yml`** (on `OASA@main`) — plans a universal slim update, an ARM64 full APK and
+  two native rootfs builds pulling `tkazusa0528/OnmyojiAutoScript@self` and `tkazusa0528/OASX-self` (`oasx-web-latest`).
+- **`oas-hotupdate-gate.yml`** (on `OnmyojiAutoScript@self`) — runs `deploy/android/hotupdate_gate.py --mode full` inside a frozen Python 3.10 + `sitecustomize.py` environment on every push/PR.
 
 ## Gotchas
 

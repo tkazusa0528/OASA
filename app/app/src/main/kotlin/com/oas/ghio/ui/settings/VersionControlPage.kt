@@ -665,12 +665,12 @@ internal fun OasHotUpdateCard(
 
         var repoDraft by remember(hot?.repo) {
             mutableStateOf(
-                hot?.repo?.ifBlank { "https://github.com/tkazusa0528/OAS-Android" }
-                    ?: "https://github.com/tkazusa0528/OAS-Android"
+                hot?.repo?.ifBlank { "https://github.com/tkazusa0528/OnmyojiAutoScript" }
+                    ?: "https://github.com/tkazusa0528/OnmyojiAutoScript"
             )
         }
         var branchDraft by remember(hot?.branch) {
-            mutableStateOf(hot?.branch?.ifBlank { "oas-runtime" } ?: "oas-runtime")
+            mutableStateOf(hot?.branch?.ifBlank { "self" } ?: "self")
         }
         var keepLocalDraft by remember(hot?.keepLocalChanges) {
             mutableStateOf(hot?.keepLocalChanges ?: false)

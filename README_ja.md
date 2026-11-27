@@ -13,7 +13,7 @@ Android 端末とエミュレーターで OnmyojiAutoScript を実行するネ�
 
 ## インストールと更新
 
-配布先は [このリポジトリの Releases](https://github.com/tkazusa0528/OAS-Android/releases/tag/oas-android-latest) です。利用可能な版は実際の公開添付ファイルで確認してください。ローカルビルドやテストは公開済みの証明ではありません。
+配布先は [このリポジトリの Releases](https://github.com/tkazusa0528/OASA/releases/tag/oas-android-latest) です。利用可能な版は実際の公開添付ファイルで確認してください。ローカルビルドやテストは公開済みの証明ではありません。
 
 - ARM64 端末の初回導入には同じアーキテクチャの完全版 APK を使用します。
 - 既存環境では共通軽量更新 APK を使用し、設定とコンテナを保持します。
@@ -27,7 +27,7 @@ Android 端末とエミュレーターで OnmyojiAutoScript を実行するネ�
 .\build-local.ps1 -Mode Slim -Abi universal -Variant release -Signing Debug
 ```
 
-既定ではビルドのみを行い、インストール、再起動、公開は行いません。依存関係と引数は `Get-Help .\build-local.ps1 -Detailed` で確認できます。Python タスクは独立した oas-runtime チェックアウトで管理します。
+既定ではビルドのみを行い、インストール、再起動、公開は行いません。依存関係と引数は `Get-Help .\build-local.ps1 -Detailed` で確認できます。Python タスクは独立した `OnmyojiAutoScript` リポジトリ（`self` ブランチ）で管理します。
 
 [1.3.294 のローカル検証記録](doc/native-runtime-validation-20261127.md) は記載された MuMu の動作だけを対象とします。実機、CI、他のタスクは個別の検証が必要です。
 

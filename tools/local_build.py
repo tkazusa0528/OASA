@@ -321,7 +321,7 @@ def main():
     parser.add_argument('--variant', choices=['debug','release'], default='debug')
     parser.add_argument('--abi', choices=['universal',*ABIS], default='universal')
     parser.add_argument('--signing', choices=['Debug','Configured'], default='Debug')
-    parser.add_argument('--agent', choices=['codex','deepseek'], default='codex')
+    parser.add_argument('--agent', choices=['codex','deepseek','gmn'], default='gmn')
     parser.add_argument('--check-only', action='store_true')
     parser.add_argument('--sync-local-oas', action='store_true')
     parser.add_argument('--local-oas-dir')

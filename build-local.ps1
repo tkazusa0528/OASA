@@ -30,7 +30,7 @@ param(
     [string]$SdkRoot = '',
     [string]$Python = 'python',
     [string]$InstallTo = '',
-    [ValidateSet('codex','deepseek')][string]$Agent = 'codex'
+    [ValidateSet('codex','deepseek','gmn')][string]$Agent = 'gmn'
 )
 $ErrorActionPreference = 'Stop'
 if ($InstallTo) { throw '构建入口不再隐式安装。先按 doc/release-channel.md 审批并备份，再执行明确的安装步骤。' }

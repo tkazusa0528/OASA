@@ -13,7 +13,7 @@ A native Android host for OnmyojiAutoScript on phones and emulators. It provides
 
 ## Install and update
 
-Artifacts are distributed through [this repository's Releases](https://github.com/tkazusa0528/OAS-Android/releases/tag/oas-android-latest). Inspect actual remote attachments for availability; local builds/tests do not prove publication.
+Artifacts are distributed through [this repository's Releases](https://github.com/tkazusa0528/OASA/releases/tag/oas-android-latest). Inspect actual remote attachments for availability; local builds/tests do not prove publication.
 
 - ARM64 phones use the matching full APK for first installation.
 - Existing deployments use the universal lightweight update and retain config/rootfs.
@@ -27,7 +27,7 @@ Artifacts are distributed through [this repository's Releases](https://github.co
 .\build-local.ps1 -Mode Slim -Abi universal -Variant release -Signing Debug
 ```
 
-Default invocation builds only: no installation, restart or publication. Use `Get-Help .\build-local.ps1 -Detailed` for prerequisites and parameters. Python task source belongs to the separate oas-runtime checkout.
+Default invocation builds only: no installation, restart or publication. Use `Get-Help .\build-local.ps1 -Detailed` for prerequisites and parameters. Python task source belongs to the separate `OnmyojiAutoScript` repository (`self` branch).
 
 The [local 1.3.294 verification record](doc/native-runtime-validation-20261127.md) covers only its listed MuMu flows; phones, CI and other tasks require separate validation.
 

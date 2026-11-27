@@ -13,7 +13,7 @@
 
 ## 安裝與更新
 
-發布產物由 [本儲存庫 Releases](https://github.com/tkazusa0528/OAS-Android/releases/tag/oas-android-latest) 分發，可用版本以實際遠端附件為準。本機建置或實測不表示已發布。
+發布產物由 [本儲存庫 Releases](https://github.com/tkazusa0528/OASA/releases/tag/oas-android-latest) 分發，可用版本以實際遠端附件為準。本機建置或實測不表示已發布。
 
 - ARM64 手機初次安裝使用相同架構的完整版 APK。
 - 既有環境使用通用輕量更新 APK，保留設定與容器。
@@ -27,7 +27,7 @@
 .\build-local.ps1 -Mode Slim -Abi universal -Variant release -Signing Debug
 ```
 
-預設僅建置，不安裝、不重新啟動、不發布。參數與相依項目以 `Get-Help .\build-local.ps1 -Detailed` 為準。Python 任務原始碼由獨立 oas-runtime 檢出管理。
+預設僅建置，不安裝、不重新啟動、不發布。參數與相依項目以 `Get-Help .\build-local.ps1 -Detailed` 為準。Python 任務原始碼由獨立 `OnmyojiAutoScript` 儲存庫（`self` 分支）管理。
 
 [本機 1.3.294 實測記錄](doc/native-runtime-validation-20261127.md) 僅涵蓋所列 MuMu 流程。實機、CI 與其他任務仍需分別驗證。
 

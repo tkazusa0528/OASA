@@ -9,10 +9,11 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WORK_DIR="${WORK_DIR:-$REPO_ROOT/.tmp/oas-build}"
 ROOTFS_DIR="$WORK_DIR/rootfs"
 DIST_DIR="${DIST_DIR:-$REPO_ROOT/dist}"
-OAS_REPO="${OAS_REPO:-https://github.com/tkazusa0528/OAS-Android.git}"
-OAS_BRANCH="${OAS_BRANCH:-oas-runtime}"
+OAS_REPO="${OAS_REPO:-https://github.com/tkazusa0528/OnmyojiAutoScript.git}"
+OAS_BRANCH="${OAS_BRANCH:-self}"
 OAS_REF="${OAS_REF:-}"
-OASX_WEB_URL="${OASX_WEB_URL:-https://github.com/tkazusa0528/OAS-Android/releases/download/oasx-web-latest/oasx-web.zip}"
+OASX_WEB_URL="${OASX_WEB_URL:-https://github.com/tkazusa0528/OASX-self/releases/download/oasx-web-latest/oasx-web.zip}"
+OASX_WEB_FALLBACK_URL="${OASX_WEB_FALLBACK_URL:-https://github.com/LGG686/OASX-self/releases/download/oasx-web-latest/oasx-web.zip}"
 PYTHON_VERSION="${OAS_PYTHON_VERSION:-3.10.11}"
 TARGET_ABI="${OAS_ABI:-arm64-v8a}"
 ROOTFS_EXECUTOR="${ROOTFS_EXECUTOR:-chroot}"
@@ -86,7 +87,10 @@ install -m 0644 "$REPO_ROOT/rootfs/overlays/sitecustomize.py" "$VENV_SITE_PACKAG
 
 # 内置 OASX 网页控制台 (/gui)
 WEB_ZIP="$WORK_DIR/oasx-web.zip"
-curl -fL --retry 3 "$OASX_WEB_URL" -o "$WEB_ZIP"
+if ! curl -fL --retry 3 "$OASX_WEB_URL" -o "$WEB_ZIP"; then
+    echo "Primary OASX_WEB_URL unavailable, falling back to $OASX_WEB_FALLBACK_URL" >&2
+    curl -fL --retry 3 "$OASX_WEB_FALLBACK_URL" -o "$WEB_ZIP"
+fi
 rm -rf "$ROOTFS_DIR/opt/oas/module/server/web/gui"
 mkdir -p "$ROOTFS_DIR/opt/oas/module/server/web/gui"
 unzip -q "$WEB_ZIP" -d "$ROOTFS_DIR/opt/oas/module/server/web/gui"
