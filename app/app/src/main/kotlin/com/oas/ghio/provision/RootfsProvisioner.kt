@@ -345,6 +345,26 @@ class RootfsProvisioner(
         } ?: deployed
     }
 
+    /**
+     * 读取磁盘上的当前 OAS 源码提交：优先 `OAS_SOURCE_COMMIT`（热更会直接刷新它），
+     * 不存在或无效时退回 `BUILD_MANIFEST`。在 IO 线程读取。
+     *
+     * Reads the current OAS source commit from disk, preferring `OAS_SOURCE_COMMIT` and
+     * falling back to `BUILD_MANIFEST`. Safe to call off the main thread.
+     */
+    fun installedOasCommit(): String? {
+        val commitFile = File(rootDir, SOURCE_COMMIT_REL)
+        val fromFile = runCatching { commitFile.takeIf { it.isFile }?.readText()?.trim() }
+            .getOrNull()
+            ?.takeIf { Regex("[0-9a-f]{40}").matches(it) }
+        if (fromFile != null) return fromFile
+        return readManifest { manifest ->
+            val obj = JSONObject(manifest)
+            obj.optString("oas_commit").ifBlank { obj.optString("azurpilot_commit") }
+                .takeIf { it.isNotBlank() }
+        }
+    }
+
     private fun deployedVersion(): String? =
         runCatching { markerFile.takeIf { it.isFile }?.readText()?.trim() }.getOrNull()
 
@@ -866,6 +886,9 @@ class RootfsProvisioner(
 
         /** 已解目录内清单的相对路径 / The manifest's path inside the unpacked tree. */
         const val MANIFEST_REL = "opt/oas/BUILD_MANIFEST"
+
+        /** 热更后写入的源码提交文件相对路径 / The source commit marker path inside the unpacked tree. */
+        const val SOURCE_COMMIT_REL = "opt/oas/OAS_SOURCE_COMMIT"
 
         /** python 可达性探针路径 / The path used to probe python's presence. */
         const val PYTHON_REL = "opt/oas/.venv/bin/python"

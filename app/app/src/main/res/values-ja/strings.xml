@@ -134,6 +134,7 @@
     <string name="version_runtime_update_done">Runtime を %1$s に更新しました</string>
     <string name="version_runtime_update_failed">Runtime 更新に失敗：%1$s</string>
     <string name="version_runtime_update_rolled_back">Runtime 更新に失敗しロールバックしました：%1$s</string>
+    <string name="version_runtime_no_release">このアーキテクチャ向けの公開 Runtime がありません</string>
     <string name="version_open_center">バージョンと更新画面を開く</string>
     <string name="settings_auto_update_hour">自動更新時間</string>
     <string name="settings_auto_update_hour_desc">毎日この時間に自動で更新を適用します</string>

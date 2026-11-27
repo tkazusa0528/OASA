@@ -134,6 +134,7 @@
     <string name="version_runtime_update_done">Runtime 已更新至 %1$s</string>
     <string name="version_runtime_update_failed">Runtime 更新失败：%1$s</string>
     <string name="version_runtime_update_rolled_back">Runtime 更新失败并已自动回滚：%1$s</string>
+    <string name="version_runtime_no_release">发布渠道暂无当前架构的 Runtime</string>
     <string name="version_open_center">打开版本与更新界面</string>
     <string name="settings_auto_update_hour">自动更新时间</string>
     <string name="settings_auto_update_hour_desc">每天在此时间自动检测并应用更新，不打断运行中任务</string>

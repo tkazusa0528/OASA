@@ -1220,6 +1220,9 @@ fun RuntimeSettingsPage(
     var showHourDialog by remember { mutableStateOf(false) }
     var showRestartConfirm by remember { mutableStateOf(false) }
     val installedVersion = runtimeCheck.installedVersion
+    val diskOasCommit by produceState<String?>(null, provisionState, hotUpdate?.localHead) {
+        value = withContext(AppDispatchers.IO) { provisioner.installedOasCommit() }
+    }
     // 会话正处在准备/启动链上即视为忙：重启按钮置灰并切到「正在重启」文案
     val sessionBusy =
         prootState.phase == ProotPhase.PREPARING ||
@@ -1291,6 +1294,7 @@ fun RuntimeSettingsPage(
             AppInfoRow(
                 stringResource(R.string.settings_runtime_commit),
                 hotUpdate?.localHead?.take(12)
+                    ?: diskOasCommit?.take(12)
                     ?: updater?.localHead?.take(12)
                     ?: installedVersion?.substringBefore('-')
                     ?: stringResource(R.string.settings_runtime_unknown),
@@ -1316,7 +1320,7 @@ fun RuntimeSettingsPage(
                             stringResource(R.string.settings_runtime_commit_only)
                         runtimeCheck.latestVersion != null ->
                             stringResource(R.string.settings_runtime_new_version)
-                        else -> stringResource(R.string.settings_runtime_unknown)
+                        else -> stringResource(R.string.version_runtime_no_release)
                     }
                 Text(
                     status,

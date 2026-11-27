@@ -134,6 +134,7 @@
     <string name="version_runtime_update_done">Runtime updated to %1$s</string>
     <string name="version_runtime_update_failed">Runtime update failed: %1$s</string>
     <string name="version_runtime_update_rolled_back">Runtime update failed and rolled back: %1$s</string>
+    <string name="version_runtime_no_release">No Runtime release published for this architecture</string>
     <string name="version_open_center">Open Version &amp; Update Center</string>
     <string name="settings_auto_update_hour">Auto update time</string>
     <string name="settings_auto_update_hour_desc">Automatically check and apply updates daily at this hour without interrupting running tasks</string>

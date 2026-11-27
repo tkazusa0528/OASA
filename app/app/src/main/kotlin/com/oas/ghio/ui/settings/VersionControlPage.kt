@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -155,6 +156,9 @@ fun VersionControlPage(
     val githubMirrorCustom by settings.githubMirrorCustom.collectAsStateWithLifecycle()
 
     var showHourDialog by remember { mutableStateOf(false) }
+    val diskOasCommit by produceState<String?>(null, provisionState, hotUpdate?.localHead) {
+        value = withContext(AppDispatchers.IO) { provisioner.installedOasCommit() }
+    }
 
     LaunchedEffect(Unit) {
         runController.refreshHotUpdate(forceRefresh = false)
@@ -260,6 +264,7 @@ fun VersionControlPage(
         // 2. OAS 源码热更新
         OasHotUpdateCard(
             hot = hotUpdate,
+            fallbackLocalCommit = diskOasCommit,
             checking = hotUpdateChecking,
             hotUpdateEnabled = hotUpdateEnabled,
             autoUpdateHour = autoUpdateHour,
@@ -329,7 +334,7 @@ fun VersionControlPage(
                         stringResource(R.string.settings_runtime_commit_only)
                     runtimeCheck.latestVersion != null ->
                         stringResource(R.string.settings_runtime_new_version)
-                    else -> stringResource(R.string.settings_runtime_unknown)
+                    else -> stringResource(R.string.version_runtime_no_release)
                 }
                 Text(
                     text = status,
@@ -496,13 +501,15 @@ internal fun OasHotUpdateCard(
     onApply: () -> Unit,
     onRestartOas: () -> Unit,
     onSaveSource: (repo: String, branch: String, keepLocalChanges: Boolean?) -> Unit,
+    fallbackLocalCommit: String? = null,
 ) {
+    val displayedLocalCommit = hot?.localHead?.takeIf { it.isNotBlank() } ?: fallbackLocalCommit
     AppCard(title = stringResource(R.string.version_section_oas)) {
         AppInfoRow(
             label = stringResource(R.string.version_oas_local_commit),
-            value = hot?.localHead?.take(12) ?: stringResource(R.string.settings_runtime_unknown),
+            value = displayedLocalCommit?.take(12) ?: stringResource(R.string.settings_runtime_unknown),
             icon = Icons.Outlined.Commit,
-            copyable = !hot?.localHead.isNullOrBlank(),
+            copyable = !displayedLocalCommit.isNullOrBlank(),
         )
         AppInfoRow(
             label = stringResource(R.string.version_oas_remote_commit),
