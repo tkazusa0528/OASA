@@ -151,16 +151,29 @@ fun OasConsolePage(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    val curTask = schedule.running?.let { repository.taskDisplayName(it.name) }
-                    val nextTask = schedule.pending.firstOrNull()?.let { repository.taskDisplayName(it.name) }
-                        ?: schedule.waiting.firstOrNull()?.let { "${repository.taskDisplayName(it.name)} (${it.nextRun})" }
-                    val curLabel = curTask ?: stringResource(
+                    // /{script}/schedule 的 config_cache 未必填充 schedule.running，运行时兜底取 pending 首项
+                    val curTaskItem = schedule.running ?: schedule.pending.firstOrNull()
+                    val nextTaskItem = if (schedule.running != null) {
+                        schedule.pending.firstOrNull() ?: schedule.waiting.firstOrNull()
+                    } else {
+                        schedule.pending.drop(1).firstOrNull() ?: schedule.waiting.firstOrNull()
+                    }
+                    val statusText = stringResource(
                         if (isCurrentRunning) R.string.oas_config_running else R.string.overlay_ball_idle,
                     )
+                    val curLabel = if (curTaskItem != null) {
+                        "${repository.taskDisplayName(curTaskItem.name)} ($statusText)"
+                    } else {
+                        statusText
+                    }
+                    val nextTask = nextTaskItem?.let {
+                        val name = repository.taskDisplayName(it.name)
+                        if (it.nextRun.isNotBlank()) "$name (${it.nextRun})" else name
+                    }
                     AppText(
                         text = stringResource(R.string.oas_current_task, curLabel),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (curTask != null || isCurrentRunning) {
+                        color = if (isCurrentRunning) {
                             MaterialTheme.colorScheme.primary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
