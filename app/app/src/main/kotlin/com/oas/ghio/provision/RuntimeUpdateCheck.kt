@@ -18,9 +18,9 @@ data class RuntimeUpdateCheck(
     val installedVersion: String? = null,
 ) {
     /**
-     * 已知发布版的 AP 提交与当前版本不同；仅构建输入变化不要求重装。
+     * 已知发布版的 Runtime 版本（源码提交或镜像构建输入）与当前版本不同，需要更新。
      *
-     * Whether a known release has a different AP commit; build-input changes alone need no reinstall.
+     * Whether a known release has a different Runtime version (source commit or image inputs).
      */
     val available: Boolean
         get() = checked && error == null && runtimeUpdateNeeded(installedVersion, latestVersion)
@@ -36,21 +36,14 @@ data class RuntimeUpdateCheck(
 }
 
 /**
- * 判断是否需要取得新 AP 版本；标准版本只比较提交，旧格式保留完整版本比较。
+ * 判断是否需要取得新 Runtime 版本；比较完整版本号，确保源码提交或镜像构建输入变化时均触发更新。
  * 纯函数，可在任意线程调用。
  *
- * Determines whether a new AP version is needed; compares commits for standard versions and
- * complete versions for legacy formats. Pure and safe on any thread.
+ * Determines whether a new Runtime version is needed by comparing the full version string so both
+ * source-commit and image-input changes trigger an update. Pure and safe on any thread.
  */
-internal fun runtimeUpdateNeeded(installedVersion: String?, latestVersion: String?): Boolean {
-    if (latestVersion == null || latestVersion == installedVersion) return false
-    if (installedVersion != null && ROOTFS_VERSION.matches(installedVersion) &&
-        ROOTFS_VERSION.matches(latestVersion)
-    ) {
-        return installedVersion.substringBefore('-') != latestVersion.substringBefore('-')
-    }
-    return true
-}
+internal fun runtimeUpdateNeeded(installedVersion: String?, latestVersion: String?): Boolean =
+    latestVersion != null && latestVersion != installedVersion
 
 /**
  * 用清单中的当前源码提交生成展示与更新检查版本；部署记录不一致或字段无效时保留原版本。
