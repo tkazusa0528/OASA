@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -86,6 +87,8 @@ fun OasConsolePage(
     var showRenameDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    val queueListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val tasksListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
 
     LaunchedEffect(active) {
         if (active) repository.refresh()
@@ -222,6 +225,7 @@ fun OasConsolePage(
                             }
                         }
                     },
+                    listState = queueListState,
                     modifier = Modifier.weight(1f),
                 )
 
@@ -237,6 +241,7 @@ fun OasConsolePage(
                             }
                         }
                     },
+                    listState = tasksListState,
                     modifier = Modifier.weight(1f),
                 )
 
@@ -374,9 +379,11 @@ private fun QueueContent(
     displayName: (String) -> String,
     onOpenTask: (String) -> Unit,
     onRunNow: (String) -> Unit,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(bottom = 16.dp),
@@ -456,6 +463,7 @@ private fun AllTasksContent(
     onQueryChange: (String) -> Unit,
     onOpenTask: (String) -> Unit,
     onRunNow: (String) -> Unit,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     val entries = remember(taskNames, query) {
@@ -473,6 +481,7 @@ private fun AllTasksContent(
             modifier = Modifier.fillMaxWidth(),
         )
         LazyColumn(
+            state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 16.dp),

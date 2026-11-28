@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -71,11 +72,17 @@ fun OasTaskScreen(
     var loading by remember(taskName) { mutableStateOf(true) }
     var groups by remember(taskName) { mutableStateOf<List<ArgGroup>>(emptyList()) }
     var reloadNonce by remember { mutableIntStateOf(0) }
+    val listState = rememberLazyListState()
 
     LaunchedEffect(taskName, reloadNonce) {
-        loading = true
+        // 仅在首次加载（尚无分组数据）时显示占位，保存后静默刷新以保留当前滚动位置。
+        if (groups.isEmpty()) {
+            loading = true
+        }
         val raw = repository.loadTaskArgs(taskName)
-        groups = if (raw != null) parseTaskGroups(raw) else emptyList()
+        if (raw != null) {
+            groups = parseTaskGroups(raw)
+        }
         loading = false
     }
 
@@ -94,6 +101,7 @@ fun OasTaskScreen(
         },
     ) { insets ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(insets)
