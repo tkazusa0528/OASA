@@ -51,7 +51,6 @@ import com.oas.ghio.ui.ksu.AppTextButton
 import com.oas.ghio.ui.ksu.AppTextField
 import com.oas.ghio.ui.ksu.AppTonalButton
 import com.oas.ghio.ui.navigation.AppRoute
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -98,14 +97,6 @@ fun OasConsolePage(
     val activeCfg = selectedConfig ?: runState.selectedConfig
     val isCurrentRunning = activeCfg in runningConfigs || (runState.runnerAlive && runState.runningConfig == activeCfg)
 
-    LaunchedEffect(active, isCurrentRunning, activeCfg) {
-        if (!active || !isCurrentRunning) return@LaunchedEffect
-        while (true) {
-            delay(5_000L)
-            repository.refreshSchedule()
-        }
-    }
-
     AppPageScaffold(
         title = stringResource(R.string.oas_console_title),
         modifier = modifier,
@@ -151,36 +142,12 @@ fun OasConsolePage(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    // /{script}/schedule 的 config_cache 未必填充 schedule.running，运行时兜底取 pending 首项
-                    val curTaskItem = schedule.running ?: schedule.pending.firstOrNull()
-                    val nextTaskItem = if (schedule.running != null) {
-                        schedule.pending.firstOrNull() ?: schedule.waiting.firstOrNull()
-                    } else {
-                        schedule.pending.drop(1).firstOrNull() ?: schedule.waiting.firstOrNull()
-                    }
-                    val statusText = stringResource(
-                        if (isCurrentRunning) R.string.oas_config_running else R.string.overlay_ball_idle,
-                    )
-                    val curLabel = if (curTaskItem != null) {
-                        "${repository.taskDisplayName(curTaskItem.name)} ($statusText)"
-                    } else {
-                        statusText
-                    }
-                    val nextTask = nextTaskItem?.let {
-                        val name = repository.taskDisplayName(it.name)
-                        if (it.nextRun.isNotBlank()) "$name (${it.nextRun})" else name
-                    }
+                    val curTask = schedule.running?.let { repository.taskDisplayName(it.name) }
+                    val nextTask = schedule.pending.firstOrNull()?.let { repository.taskDisplayName(it.name) }
+                        ?: schedule.waiting.firstOrNull()?.let { "${repository.taskDisplayName(it.name)} (${it.nextRun})" }
                     AppText(
-                        text = stringResource(R.string.oas_current_task, curLabel),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (isCurrentRunning) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                    AppText(
-                        text = if (nextTask != null) stringResource(R.string.oas_next_task, nextTask)
+                        text = if (curTask != null) stringResource(R.string.oas_current_task, curTask)
+                        else if (nextTask != null) stringResource(R.string.oas_next_task, nextTask)
                         else stringResource(R.string.oas_no_pending),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
