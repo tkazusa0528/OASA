@@ -58,7 +58,7 @@ jobs:
       oas_ref: ${{ steps.decide.outputs.oas_ref }}
       publish_release: ${{ steps.decide.outputs.publish_release }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: Decide slim vs full mode
@@ -126,7 +126,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v6
@@ -163,7 +163,7 @@ jobs:
       version_code: ${{ steps.meta.outputs.version_code }}
       version_name: ${{ steps.meta.outputs.version_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - if: ${{ needs.plan.outputs.mode == 'full' }}
