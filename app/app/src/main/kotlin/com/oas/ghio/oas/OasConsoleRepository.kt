@@ -95,6 +95,16 @@ class OasConsoleRepository(
         }
     }
 
+    /** 仅拉取调度队列快照，供前台轮询当前任务使用，避免重复请求配置与统计。 */
+    suspend fun refreshSchedule() {
+        val active = _selectedConfig.value ?: return
+        try {
+            _schedule.value = api.getSchedule(active)
+        } catch (e: Exception) {
+            Timber.d(e, "OAS schedule poll failed")
+        }
+    }
+
     suspend fun createNewConfig(template: String = "template"): Boolean = try {
         val name = api.newConfigName()
         api.createConfig(name, template)

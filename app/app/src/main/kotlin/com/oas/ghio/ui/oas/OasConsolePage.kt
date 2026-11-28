@@ -51,6 +51,7 @@ import com.oas.ghio.ui.ksu.AppTextButton
 import com.oas.ghio.ui.ksu.AppTextField
 import com.oas.ghio.ui.ksu.AppTonalButton
 import com.oas.ghio.ui.navigation.AppRoute
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -96,6 +97,14 @@ fun OasConsolePage(
 
     val activeCfg = selectedConfig ?: runState.selectedConfig
     val isCurrentRunning = activeCfg in runningConfigs || (runState.runnerAlive && runState.runningConfig == activeCfg)
+
+    LaunchedEffect(active, isCurrentRunning, activeCfg) {
+        if (!active || !isCurrentRunning) return@LaunchedEffect
+        while (true) {
+            delay(5_000L)
+            repository.refreshSchedule()
+        }
+    }
 
     AppPageScaffold(
         title = stringResource(R.string.oas_console_title),
@@ -145,9 +154,20 @@ fun OasConsolePage(
                     val curTask = schedule.running?.let { repository.taskDisplayName(it.name) }
                     val nextTask = schedule.pending.firstOrNull()?.let { repository.taskDisplayName(it.name) }
                         ?: schedule.waiting.firstOrNull()?.let { "${repository.taskDisplayName(it.name)} (${it.nextRun})" }
+                    val curLabel = curTask ?: stringResource(
+                        if (isCurrentRunning) R.string.oas_config_running else R.string.overlay_ball_idle,
+                    )
                     AppText(
-                        text = if (curTask != null) stringResource(R.string.oas_current_task, curTask)
-                        else if (nextTask != null) stringResource(R.string.oas_next_task, nextTask)
+                        text = stringResource(R.string.oas_current_task, curLabel),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (curTask != null || isCurrentRunning) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                    AppText(
+                        text = if (nextTask != null) stringResource(R.string.oas_next_task, nextTask)
                         else stringResource(R.string.oas_no_pending),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
