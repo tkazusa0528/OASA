@@ -299,29 +299,20 @@ class RemoteServiceImpl : RemoteService.Stub() {
         InputControlUtils.setTouchCallback(callback)
     }
 
-    /** 旧预览入口要求升级会话协议。 / Legacy preview callers must upgrade to session-scoped input. */
-    override fun touchDown(x: Int, y: Int) {
-        Ln.w("$TAG: legacy preview touch rejected; reopen preview with current app")
+    /** 预览上的手动注入；仅虚拟屏模式生效 / Manual injection for the preview; effective only in virtual display mode */
+    override fun touchDown(x: Int, y: Int) = withVirtualDisplay { InputControlUtils.down(x, y, 0, it) }
+
+    /** 预览上的手动注入；仅虚拟屏模式生效 / Manual injection for the preview; effective only in virtual display mode */
+    override fun touchMove(x: Int, y: Int) = withVirtualDisplay { InputControlUtils.move(x, y, 0, it) }
+
+    /** 预览上的手动注入；仅虚拟屏模式生效 / Manual injection for the preview; effective only in virtual display mode */
+    override fun touchUp(x: Int, y: Int) = withVirtualDisplay { InputControlUtils.up(x, y, 0, it) }
+
+    /** 无虚拟屏时不注入触摸。 / Touches are dropped when there is no virtual display. */
+    private inline fun withVirtualDisplay(action: (Int) -> Unit) {
+        val displayId = VirtualDisplayManager.getDisplayId()
+        if (displayId != DefaultDisplayConfig.DISPLAY_NONE) action(displayId)
     }
-
-    /** 旧预览入口要求升级会话协议。 / Legacy preview callers must upgrade to session-scoped input. */
-    override fun touchMove(x: Int, y: Int) {
-        Ln.w("$TAG: legacy preview touch rejected; reopen preview with current app")
-    }
-
-    /** 旧预览入口要求升级会话协议。 / Legacy preview callers must upgrade to session-scoped input. */
-    override fun touchUp(x: Int, y: Int) {
-        Ln.w("$TAG: legacy preview touch rejected; reopen preview with current app")
-    }
-
-    override fun openPreviewSession(token: android.os.IBinder): String =
-        com.oas.ghio.remote.internal.PreviewTouchSessions.open(token)
-
-    override fun previewTouch(session: String, gesture: Long, action: Int, x: Int, y: Int) =
-        com.oas.ghio.remote.internal.PreviewTouchSessions.event(session, gesture, action, x, y)
-
-    override fun closePreviewSession(session: String) =
-        com.oas.ghio.remote.internal.PreviewTouchSessions.close(session)
 
     // 执行链路在 PRoot 运行时侧，不在本进程；以下为 binder 接口占位，恒返回空值
 

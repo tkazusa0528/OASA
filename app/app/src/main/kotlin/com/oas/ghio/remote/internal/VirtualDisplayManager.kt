@@ -237,7 +237,6 @@ object VirtualDisplayManager {
 
     private fun releaseResources() {
         displayId.set(DISPLAY_NONE)
-        com.oas.ghio.bridge.InputControlUtils.onDisplayReleased()
         try {
             virtualDisplay.get()?.let { vd ->
                 vd.release()

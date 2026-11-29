@@ -3,8 +3,6 @@ package com.oas.ghio.ui.screen
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -100,7 +99,11 @@ private val ToolColumnWidth = 140.dp
  * Manual touch actions on the virtual display; the UI maps coordinates into the virtual-display
  * space and reports them together with the action.
  */
-
+private enum class PreviewTouchAction {
+    Down,
+    Move,
+    Up,
+}
 
 /**
  * 虚拟屏 tab：实时画面 + 直接触摸操作 + 半自动点击 / 活动剧情两个工具槽
@@ -200,7 +203,13 @@ fun ScreenPage(
                             // 屏幕自身是黑的：首帧到达前那一层不该透出舞台色
                             .background(Color.Black)
                             .semantics { contentDescription = screenPreviewDesc }
-                            .previewTouchInput(hostState),
+                            .previewTouchInput { x, y, action ->
+                                when (action) {
+                                    PreviewTouchAction.Down -> hostState.touchDown(x, y)
+                                    PreviewTouchAction.Move -> hostState.touchMove(x, y)
+                                    PreviewTouchAction.Up -> hostState.touchUp(x, y)
+                                }
+                            },
                     contentAlignment = Alignment.Center,
                 ) {
                     AndroidView(
@@ -414,47 +423,39 @@ private fun PreviewHintPill(visible: Boolean, modifier: Modifier = Modifier) {
  * The modifier sits on the frame Box itself (contain is already done by aspectRatio outside), so
  * `size` is the frame size and no letterbox needs subtracting.
  */
-private fun Modifier.previewTouchInput(hostState: HostState): Modifier =
-    pointerInput(hostState) {
-        var session: HostState.PreviewInput? = null
-        fun position(value: androidx.compose.ui.geometry.Offset): Pair<Int, Int> {
-            val scale = minOf(
-                size.width / DefaultDisplayConfig.WIDTH.toFloat(),
-                size.height / DefaultDisplayConfig.HEIGHT.toFloat(),
-            )
-            return (value.x / scale).toInt().coerceIn(0, DefaultDisplayConfig.WIDTH - 1) to
-                (value.y / scale).toInt().coerceIn(0, DefaultDisplayConfig.HEIGHT - 1)
-        }
-        try {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                if (session?.isAlive != true) {
-                    session?.close()
-                    session = hostState.openPreviewTouchSession()
-                }
-                val input = session ?: return@awaitEachGesture
-                val (x, y) = position(down.position)
-                input.down(x, y)
-                down.consume()
-                try {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        val (nextX, nextY) = position(change.position)
-                        if (!change.pressed) {
-                            input.up(nextX, nextY)
-                            change.consume()
-                            break
-                        }
-                        if (change.position != change.previousPosition) input.move(nextX, nextY)
-                        change.consume()
+private fun Modifier.previewTouchInput(
+    onTouch: (x: Int, y: Int, action: PreviewTouchAction) -> Unit
+): Modifier =
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull() ?: continue
+                val action =
+                    when (event.type) {
+                        PointerEventType.Press -> PreviewTouchAction.Down
+                        PointerEventType.Move ->
+                            if (change.pressed) PreviewTouchAction.Move else null
+                        PointerEventType.Release -> PreviewTouchAction.Up
+                        else -> null
                     }
-                } finally {
-                    // 取消、出界或组件移除都结束同一个手势，服务端会忽略已结束的重复取消。
-                    input.cancel()
+                if (action != null) {
+                    // 宽高比由 aspectRatio 保证，两边算出来的比例只差舍入，取小的那个更保险
+                    val scale =
+                        minOf(
+                            size.width / DefaultDisplayConfig.WIDTH.toFloat(),
+                            size.height / DefaultDisplayConfig.HEIGHT.toFloat(),
+                        )
+                    val vx = (change.position.x / scale).toInt()
+                    val vy = (change.position.y / scale).toInt()
+                    if (
+                        vx in 0 until DefaultDisplayConfig.WIDTH &&
+                            vy in 0 until DefaultDisplayConfig.HEIGHT
+                    ) {
+                        onTouch(vx, vy, action)
+                    }
                 }
+                change.consume()
             }
-        } finally {
-            session?.close()
         }
     }

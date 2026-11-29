@@ -37,93 +37,6 @@ import com.oas.ghio.third.wrappers.ServiceManager
  */
 object InputControlUtils {
 
-    private val ownership = TouchOwnershipPolicy(java.util.UUID.randomUUID().toString())
-
-    private fun refreshDisplay() {
-        val display = com.oas.ghio.remote.internal.VirtualDisplayManager.getDisplayId()
-        val before = ownership.stamp()
-        ownership.resetDisplay(display)
-        if (before != ownership.stamp()) {
-            slots.clear()
-            gestureDownTime = 0
-        }
-    }
-
-    @Synchronized
-    fun captureStamp(): String? {
-        refreshDisplay()
-        return ownership.captureStamp()
-    }
-
-    @Synchronized
-    fun validateFrame(stamp: String, frame: Long): Boolean {
-        refreshDisplay()
-        return ownership.validateFrame(stamp, frame)
-    }
-
-    @Synchronized
-    fun ownsTouch(token: Long): Boolean {
-        refreshDisplay()
-        return ownership.owns(token)
-    }
-
-    /** 显示器销毁时即刻使旧输入和图像凭据失效。 / Invalidates input and images when a display is released. */
-    @Synchronized
-    fun onDisplayReleased() {
-        ownership.resetDisplay(-1)
-        slots.clear()
-        gestureDownTime = 0
-    }
-
-    /** 原子校验图像凭据并取得脚本租约。 / Atomically validates a frame and leases script input. */
-    @Synchronized
-    fun beginScript(stamp: String): Pair<Long, String?> {
-        refreshDisplay()
-        if (ownership.captureStamp() == null) return 0L to "TOUCH_BUSY"
-        if (stamp != ownership.stamp()) return 0L to "STALE_EPOCH"
-        val lease = ownership.acquire(TouchOwnershipPolicy.Owner.SCRIPT)
-            ?: return 0L to "TOUCH_BUSY"
-        return lease.token to null
-    }
-
-    @Synchronized
-    fun beginPreview(): Long {
-        refreshDisplay()
-        return ownership.acquire(TouchOwnershipPolicy.Owner.PREVIEW)?.token ?: 0L
-    }
-
-    @Synchronized
-    fun downOwned(token: Long, x: Int, y: Int, contact: Int, displayId: Int): Boolean {
-        refreshDisplay()
-        return ownership.owns(token) && downRaw(x, y, contact, displayId)
-    }
-
-    @Synchronized
-    fun moveOwned(token: Long, x: Int, y: Int, contact: Int, displayId: Int): Boolean {
-        refreshDisplay()
-        return ownership.owns(token) && moveRaw(x, y, contact, displayId)
-    }
-
-    @Synchronized
-    fun upOwned(token: Long, x: Int, y: Int, contact: Int, displayId: Int): Boolean {
-        refreshDisplay()
-        return ownership.owns(token) && upRaw(x, y, contact, displayId)
-    }
-
-    /** 仅清理仍属于该租约的输入。 / Cleans only input still owned by this lease. */
-    @Synchronized
-    fun finishTouch(token: Long, displayId: Int) {
-        if (!ownership.owns(token)) return
-        try {
-            if (slots.isNotEmpty()) injectCancel(displayId)
-        } finally {
-            slots.clear()
-            gestureDownTime = 0
-            ownership.release(token, NativeBridgeLib.getFrameCount())
-        }
-    }
-
-
     private const val TAG = "InputControlUtils"
 
     /**
@@ -291,14 +204,9 @@ object InputControlUtils {
         val cancel = obtainFromSlots(
             gestureDownTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_CANCEL
         )
-        try {
-            if (!injectInputEvent(cancel, displayId, InputManager.INJECT_INPUT_EVENT_MODE_ASYNC)) {
-                Ln.w("$TAG: cancel injection failed display=$displayId")
-            }
-        } finally {
-            slots.clear()
-            gestureDownTime = 0
-        }
+        injectInputEvent(cancel, displayId, InputManager.INJECT_INPUT_EVENT_MODE_ASYNC)
+        slots.clear()
+        gestureDownTime = 0
     }
 
     /**
@@ -317,7 +225,6 @@ object InputControlUtils {
      */
     private fun injectStep(step: TouchPointerSequence.Step, displayId: Int): Boolean {
         if (!step.ok) {
-            Ln.w("$TAG: invalid touch step; contacts=${slots.map { it.contact }}")
             return false
         }
         if (step.cancelFirst) {
@@ -343,11 +250,6 @@ object InputControlUtils {
             displayId,
             mode
         )
-        if (!result) {
-            Ln.w("$TAG: injection rejected action=${step.actionMasked} display=$displayId")
-            injectCancel(displayId)
-            return false
-        }
         if (step.actionMasked == TouchPointerSequence.ACTION_UP) {
             slots.clear()
             gestureDownTime = 0
@@ -374,7 +276,7 @@ object InputControlUtils {
      * @return 注入是否成功 / whether the injection succeeded
      */
     @Synchronized
-    private fun downRaw(x: Int, y: Int, contact: Int, displayId: Int): Boolean {
+    fun down(x: Int, y: Int, contact: Int, displayId: Int): Boolean {
         return injectStep(
             TouchPointerSequence.plan(
                 TouchPointerSequence.Kind.Down,
@@ -395,7 +297,7 @@ object InputControlUtils {
      * @return 注入是否成功 / whether the injection succeeded
      */
     @Synchronized
-    private fun moveRaw(x: Int, y: Int, contact: Int, displayId: Int): Boolean {
+    fun move(x: Int, y: Int, contact: Int, displayId: Int): Boolean {
         return injectStep(
             TouchPointerSequence.plan(
                 TouchPointerSequence.Kind.Move,
@@ -416,7 +318,7 @@ object InputControlUtils {
      * @return 注入是否成功 / whether the injection succeeded
      */
     @Synchronized
-    private fun upRaw(x: Int, y: Int, contact: Int, displayId: Int): Boolean {
+    fun up(x: Int, y: Int, contact: Int, displayId: Int): Boolean {
         return injectStep(
             TouchPointerSequence.plan(
                 TouchPointerSequence.Kind.Up,
@@ -427,46 +329,6 @@ object InputControlUtils {
             ),
             displayId
         )
-    }
-
-    /** JNI 保留布尔接口，多指共享同一原生租约。 / Preserves the Boolean JNI ABI and native multi-touch lease. */
-    @Synchronized
-    fun down(x: Int, y: Int, contact: Int, displayId: Int): Boolean {
-        refreshDisplay()
-        val lease = ownership.active?.takeIf { it.owner == TouchOwnershipPolicy.Owner.NATIVE }
-            ?: ownership.acquire(TouchOwnershipPolicy.Owner.NATIVE) ?: return false
-        return try {
-            downRaw(x, y, contact, displayId).also { if (!it) finishTouch(lease.token, displayId) }
-        } catch (error: Throwable) {
-            runCatching { finishTouch(lease.token, displayId) }
-            throw error
-        }
-    }
-
-    @Synchronized
-    fun move(x: Int, y: Int, contact: Int, displayId: Int): Boolean {
-        refreshDisplay()
-        val lease = ownership.active?.takeIf { it.owner == TouchOwnershipPolicy.Owner.NATIVE } ?: return false
-        return try {
-            moveRaw(x, y, contact, displayId).also { if (!it) finishTouch(lease.token, displayId) }
-        } catch (error: Throwable) {
-            runCatching { finishTouch(lease.token, displayId) }
-            throw error
-        }
-    }
-
-    @Synchronized
-    fun up(x: Int, y: Int, contact: Int, displayId: Int): Boolean {
-        refreshDisplay()
-        val lease = ownership.active?.takeIf { it.owner == TouchOwnershipPolicy.Owner.NATIVE } ?: return false
-        return try {
-            upRaw(x, y, contact, displayId).also {
-                if (!it || slots.isEmpty()) finishTouch(lease.token, displayId)
-            }
-        } catch (error: Throwable) {
-            runCatching { finishTouch(lease.token, displayId) }
-            throw error
-        }
     }
 
     /**
@@ -482,9 +344,8 @@ object InputControlUtils {
      * worker threads under the gesture lock.
      */
     @Synchronized
-    fun requestFocus(displayId: Int, token: Long = 0): Boolean {
-        if (displayId <= 0 || slots.isNotEmpty() ||
-            (ownership.active != null && !ownership.owns(token))) return false
+    fun requestFocus(displayId: Int): Boolean {
+        if (displayId <= 0 || slots.isNotEmpty()) return false
         val downTime = SystemClock.uptimeMillis()
         fun event(action: Int): MotionEvent =
             MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, 1f, 1f, 0).apply {
