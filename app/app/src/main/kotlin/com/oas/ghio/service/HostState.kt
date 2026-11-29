@@ -355,33 +355,59 @@ class HostState internal constructor(
     }
 
     /**
-     * 虚拟屏页上的手动操作：坐标由 UI 换算到虚拟屏坐标系后传入，
-     * 直通 AIDL 同名方法（oneway，内部带虚拟屏 displayId 注入，见 RemoteServiceImpl）。
-     * 高频（一次滑动几十条），失败静默——特权断线时快照清零，注入也随之失去目标
+     * 注册与单次预览绑定的 Binder 会话，后续触摸通过 oneway 有序发送。
+     * 预览关闭时调用 PreviewInput.close，让服务端取消并拒绝迟到事件。
      *
-     * Manual actions on the virtual-display page: the UI converts coordinates
-     * into the virtual display's space, then passes them straight through to
-     * the same-named AIDL methods (oneway, injecting with the display's
-     * displayId internally — see RemoteServiceImpl).
-     *
-     * High frequency (dozens per swipe), silent on failure — when the
-     * privileged process drops, the snapshot zeroes and injection loses its
-     * target with it.
+     * Registers a Binder session for one preview lifetime. Touch events use ordered oneway
+     * calls. Close PreviewInput when the preview leaves to cancel input and reject late events.
      */
-    fun touchDown(x: Int, y: Int) {
-        runCatching { servicePort.serviceOrNull()?.touchDown(x, y) }
-            .onFailure { Timber.w(it, "touchDown failed") }
+    fun openPreviewTouchSession(): PreviewInput? = runCatching {
+        val remote = servicePort.serviceOrNull() ?: return@runCatching null
+        val binder = android.os.Binder()
+        PreviewInput(remote, binder, remote.openPreviewSession(binder))
+    }.onFailure { Timber.w(it, "Preview touch session unavailable") }.getOrNull()
+
+    /** 绑定单次预览生命周期，按调用顺序发出手势和关闭事件。 / Binds ordered gestures to one preview lifetime. */
+    class PreviewInput(
+        private val remote: RemoteService,
+        private val token: android.os.IBinder,
+        private val session: String,
+    ) {
+        private var gesture = 0L
+        private var closed = false
+        val isAlive: Boolean get() = !closed && token.isBinderAlive && remote.asBinder().isBinderAlive
+
+        @Synchronized
+        fun down(x: Int, y: Int) {
+            gesture++
+            send(0, x, y)
+        }
+
+        @Synchronized
+        fun move(x: Int, y: Int) = send(2, x, y)
+
+        @Synchronized
+        fun up(x: Int, y: Int) = send(1, x, y)
+
+        @Synchronized
+        fun cancel() = send(3, 0, 0)
+
+        private fun send(action: Int, x: Int, y: Int) {
+            if (closed) return
+            runCatching { remote.previewTouch(session, gesture, action, x, y) }
+                .onFailure { Timber.w(it, "Preview touch failed") }
+        }
+
+        @Synchronized
+        fun close() {
+            if (closed) return
+            cancel()
+            closed = true
+            runCatching { remote.closePreviewSession(session) }
+                .onFailure { Timber.w(it, "Preview close failed") }
+        }
     }
 
-    fun touchMove(x: Int, y: Int) {
-        runCatching { servicePort.serviceOrNull()?.touchMove(x, y) }
-            .onFailure { Timber.w(it, "touchMove failed") }
-    }
-
-    fun touchUp(x: Int, y: Int) {
-        runCatching { servicePort.serviceOrNull()?.touchUp(x, y) }
-            .onFailure { Timber.w(it, "touchUp failed") }
-    }
 
     /**
      * m0 桥协议最小客户端：一行请求一行响应，判 "pong":true

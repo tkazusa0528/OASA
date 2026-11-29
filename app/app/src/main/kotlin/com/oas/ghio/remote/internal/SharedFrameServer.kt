@@ -5,6 +5,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SharedMemory
 import android.os.SystemClock
 import android.system.OsConstants
+import com.oas.ghio.bridge.InputControlUtils
 import com.oas.ghio.bridge.NativeBridgeLib
 import com.oas.ghio.third.Ln
 import org.json.JSONObject
@@ -177,14 +178,23 @@ object SharedFrameServer {
                                 response.put("ok", false).put("error", "reopen required")
                                     .put("reopen", true)
                             } else {
-                                val frame = copyFrameWithRetry(buffer)
+                                val before = InputControlUtils.captureStamp()
+                                val frame = if (before != null) copyFrameWithRetry(buffer, before) else null
                                 if (frame == null) {
-                                    response.put("ok", false).put("error", "no frame available")
+                                    if (before == null || InputControlUtils.captureStamp() != before ||
+                                        NativeBridgeLib.getFrameCount() > 0) {
+                                        response.put("ok", false).put("error", "Touch changed during capture")
+                                            .put("code", "TOUCH_BUSY")
+                                    } else {
+                                        response.put("ok", false).put("error", "no frame available")
+                                    }
                                 } else {
                                     response.put("ok", true).put("width", frame[0])
                                         .put("height", frame[1]).put("channels", 3)
                                         .put("length", frame[2]).put("frames", frame[3])
                                         .put("transport", "shared_memory")
+                                        .put("touchStamp", before)
+                                        .put("manualEpoch", before!!.substringAfterLast(':').toLong())
                                 }
                             }
                         }
@@ -216,7 +226,7 @@ object SharedFrameServer {
      * Polls the frame counter for readiness before the memcpy; returns null on budget
      * exhaustion, which the caller reports as "no frame available".
      */
-    private fun copyFrameWithRetry(buffer: ByteBuffer): LongArray? {
+    private fun copyFrameWithRetry(buffer: ByteBuffer, stamp: String): LongArray? {
         val deadline = SystemClock.uptimeMillis() + SCREENCAP_RETRY_BUDGET_MS
         var attempts = 0
         while (true) {
@@ -224,7 +234,7 @@ object SharedFrameServer {
             // 先看帧计数再 memcpy：首帧未发布时 native 必返 null，省掉空转的整帧拷贝
             if (NativeBridgeLib.getFrameCount() > 0) {
                 val frame = NativeBridgeLib.copyFrameBuffer(buffer)
-                if (frame != null) {
+                if (frame != null && InputControlUtils.validateFrame(stamp, frame[3])) {
                     if (attempts > 1) Ln.w("SharedFrameServer: screencap ok after $attempts attempts (first-frame race absorbed)")
                     return frame
                 }

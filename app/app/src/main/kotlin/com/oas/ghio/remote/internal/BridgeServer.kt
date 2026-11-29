@@ -254,6 +254,7 @@ object BridgeServer {
                         .put("ok", true)
                         .put("pong", true)
                         .put("capabilities", JSONObject().put("equipmentCode", true)
+                            .put("touchProtocol", 2)
                             .put("appFocus", true)
                             .put("nativeGameResolution", true)
                             .put("sharedMemoryScreencap", SharedFrameServer.isRunning()))
@@ -321,17 +322,34 @@ object BridgeServer {
                 return@withLock
             }
             val deadline = SystemClock.uptimeMillis() + SCREENCAP_RETRY_BUDGET_MS
+            var touchStamp: String? = null
+            var copiedFrame = 0L
+            var touchChanged = false
             var attempts = 0
             var bytes: ByteArray? = null
             // 失败画像取自最后一次尝试：区分"无帧"与"旧尺寸残帧"两类既有文案，便于排障
             var mismatch: String? = null
             var cfg = VirtualDisplayManager.getConfig()
+            var buffer = java.nio.ByteBuffer.allocateDirect(cfg.width * cfg.height * 3)
             while (true) {
                 attempts++
                 mismatch = null
                 // 先轮询帧计数判就绪再取帧：首帧未发布时 native 必返 null，省掉空转的大块 memcpy
                 if (NativeBridgeLib.getFrameCount() > 0) {
-                    val candidate = NativeBridgeLib.getFrameBufferBytes()
+                    cfg = VirtualDisplayManager.getConfig()
+                    if (buffer.capacity() != cfg.width * cfg.height * 3) {
+                        buffer = java.nio.ByteBuffer.allocateDirect(cfg.width * cfg.height * 3)
+                    }
+                    val before = InputControlUtils.captureStamp()
+                    val meta = if (before != null) NativeBridgeLib.copyFrameBuffer(buffer) else null
+                    val candidate = if (meta != null && before != null &&
+                        InputControlUtils.validateFrame(before, meta[3])) {
+                        touchStamp = before
+                        copiedFrame = meta[3]
+                        ByteArray(meta[2].toInt()).also { buffer.position(0); buffer.get(it) }
+                    } else null
+                    touchChanged = before == null ||
+                        (meta != null && !InputControlUtils.validateFrame(before, meta[3]))
                     if (candidate != null) {
                         cfg = VirtualDisplayManager.getConfig()
                         if (candidate.size != cfg.width * cfg.height * 3) {
@@ -359,8 +377,12 @@ object BridgeServer {
             }
             if (bytes == null) {
                 // 预算耗尽仍失败：保持既有错误文案与 diagnostics 内容，客户端依赖其排障
-                reply(err(mismatch ?: ("no frame available: display=${VirtualDisplayManager.getDisplayId()} " +
-                    NativeBridgeLib.getCaptureDiagnostics())))
+                if (touchChanged || InputControlUtils.captureStamp() == null) {
+                    reply(err("Touch changed during capture").put("code", "TOUCH_BUSY"))
+                } else {
+                    reply(err(mismatch ?: ("no frame available: display=${VirtualDisplayManager.getDisplayId()} " +
+                        NativeBridgeLib.getCaptureDiagnostics())))
+                }
                 return@withLock
             }
             reply(
@@ -372,7 +394,9 @@ object BridgeServer {
                     .put("length", bytes.size)
                     // 本轮帧缓冲生命周期内的帧序号：客户端比对相邻 screencap 的值即可识别
                     // 画面冻结（进程被 ROM 冻结时值不再增长）
-                    .put("frames", NativeBridgeLib.getFrameCount())
+                    .put("frames", copiedFrame)
+                    .put("touchStamp", touchStamp)
+                    .put("manualEpoch", touchStamp!!.substringAfterLast(':').toLong())
             )
             conn.sendRaw(bytes)
         }
@@ -384,16 +408,18 @@ object BridgeServer {
      * Touch-down with a bounded retry: see the [DOWN_RETRY_BUDGET_MS] note. A failed down
      * delivers no event and leaves no dangling state, so retrying is safe.
      */
-    private fun downWithRetry(x: Int, y: Int, displayId: Int): Boolean {
+    private fun downWithRetry(token: Long, x: Int, y: Int, displayId: Int): Boolean {
         val deadline = SystemClock.uptimeMillis() + DOWN_RETRY_BUDGET_MS
         var attempts = 0
         var repinned = false
         while (true) {
+            if (!InputControlUtils.ownsTouch(token)) return false
             attempts++
-            if (InputControlUtils.down(x, y, 0, displayId)) {
+            if (InputControlUtils.downOwned(token, x, y, 0, displayId)) {
                 if (attempts > 1) Ln.w("$TAG: touch down ok after $attempts attempts (window-register race absorbed)")
                 return true
             }
+            if (!InputControlUtils.ownsTouch(token)) return false
             if (!repinned) {
                 val target = ActivityUtils.lastLaunchedPackage
                 if (!target.isNullOrBlank() && !ActivityUtils.isAppOnDisplay(target, displayId)) {
@@ -401,7 +427,7 @@ object BridgeServer {
                     if (ActivityUtils.moveAppTaskToDisplay(target, displayId)) {
                         repinned = true
                         Thread.sleep(150L)
-                        InputControlUtils.requestFocus(displayId)
+                        InputControlUtils.requestFocus(displayId, token)
                         continue
                     }
                 }
@@ -416,28 +442,18 @@ object BridgeServer {
     }
 
     private fun handleClick(request: JSONObject, reply: (JSONObject) -> Unit) {
-        val x = request.getInt("x")
-        val y = request.getInt("y")
-        DEVICE_LOCK.withLock {
-            val displayId = VirtualDisplayManager.getDisplayId()
-            if (displayId == VirtualDisplayManager.DISPLAY_NONE) {
-                reply(err("no active virtual display"))
-                return@withLock
-            }
-            if (!downWithRetry(x, y, displayId)) {
-                reply(err("touch down failed (no touchable window on display $displayId within ${DOWN_RETRY_BUDGET_MS}ms)"))
-                return@withLock
-            }
-            Thread.sleep(CLICK_HOLD_MS)
-            if (!InputControlUtils.up(x, y, 0, displayId)) {
-                reply(err("touch up failed"))
-                return@withLock
-            }
-            reply(ok())
-        }
+        val swipe = JSONObject(request.toString())
+            .put("x1", request.getInt("x")).put("y1", request.getInt("y"))
+            .put("x2", request.getInt("x")).put("y2", request.getInt("y"))
+            .put("duration", CLICK_HOLD_MS)
+        handleSwipe(swipe, reply)
     }
 
     private fun handleSwipe(request: JSONObject, reply: (JSONObject) -> Unit) {
+        if (request.optInt("touchProtocol") != 2 || !request.has("expectedTouchStamp")) {
+            reply(err("Update OAS scripts before using this touch protocol").put("code", "TOUCH_PROTOCOL_REQUIRED"))
+            return
+        }
         val x1 = request.getInt("x1")
         val y1 = request.getInt("y1")
         val x2 = request.getInt("x2")
@@ -449,34 +465,41 @@ object BridgeServer {
                 reply(err("no active virtual display"))
                 return@withLock
             }
-            if (!downWithRetry(x1, y1, displayId)) {
-                reply(err("touch down failed (no touchable window on display $displayId within ${DOWN_RETRY_BUDGET_MS}ms)"))
+            val (token, rejected) = InputControlUtils.beginScript(request.getString("expectedTouchStamp"))
+            if (rejected != null) {
+                Ln.w("$TAG: touch rejected code=$rejected display=$displayId")
+                reply(err("Touch interrupted: $rejected").put("code", rejected))
                 return@withLock
             }
-            val steps = (durationMs / SWIPE_STEP_MS).coerceAtLeast(1)
-            val startMs = SystemClock.uptimeMillis()
-            var lastX = x1
-            var lastY = y1
-            var moveFailed = false
-            for (i in 1..steps) {
-                val t = i.toDouble() / steps
-                lastX = (x1 + (x2 - x1) * t).roundToInt()
-                lastY = (y1 + (y2 - y1) * t).roundToInt()
-                // 绝对时间轴控节奏：单步注入耗时不吃后续预算，整体时长仍 ≈ duration
-                val sleepMs = startMs + durationMs * i / steps - SystemClock.uptimeMillis()
-                if (sleepMs > 0) Thread.sleep(sleepMs)
-                if (!InputControlUtils.move(lastX, lastY, 0, displayId)) {
-                    moveFailed = true
-                    break
+            var stage = "down"
+            var step = 0L
+            try {
+                check(downWithRetry(token, x1, y1, displayId)) { "touch down failed" }
+                val steps = (durationMs / SWIPE_STEP_MS).coerceAtLeast(1)
+                val startMs = SystemClock.uptimeMillis()
+                stage = "move"
+                for (i in 1..steps) {
+                    step = i
+                    val t = i.toDouble() / steps
+                    val x = (x1.toDouble() + (x2.toDouble() - x1) * t).roundToInt()
+                    val y = (y1.toDouble() + (y2.toDouble() - y1) * t).roundToInt()
+                    val sleepMs = startMs + durationMs * i / steps - SystemClock.uptimeMillis()
+                    if (sleepMs > 0) Thread.sleep(sleepMs)
+                    check(InputControlUtils.moveOwned(token, x, y, 0, displayId)) { "swipe injection failed" }
                 }
+                stage = "up"
+                check(InputControlUtils.upOwned(token, x2, y2, 0, displayId)) { "touch up failed" }
+                reply(ok())
+            } catch (error: Exception) {
+                Ln.e("$TAG: touch failed stage=$stage step=$step token=$token display=$displayId", error)
+                if (error is InterruptedException) Thread.currentThread().interrupt()
+                val code = if (InputControlUtils.ownsTouch(token)) "INJECT_FAILED" else "TOUCH_INTERRUPTED"
+                reply(err("Touch injection failed stage=$stage step=$step: ${error.message}")
+                    .put("code", code))
+            } finally {
+                runCatching { InputControlUtils.finishTouch(token, displayId) }
+                    .onFailure { Ln.e("$TAG: touch cleanup failed token=$token", it) }
             }
-            // 失败也要抬手：悬着的 ACTION_DOWN 会劫持虚拟屏触摸输入直到 VD 重启
-            val upOk = InputControlUtils.up(lastX, lastY, 0, displayId)
-            if (moveFailed || !upOk) {
-                reply(err("swipe injection failed"))
-                return@withLock
-            }
-            reply(ok())
         }
     }
 

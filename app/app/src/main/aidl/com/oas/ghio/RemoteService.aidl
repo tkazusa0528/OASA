@@ -1,5 +1,7 @@
 package com.oas.ghio;
 
+import android.os.IBinder;
+
 import android.os.ParcelFileDescriptor;
 
 import android.view.Surface;
@@ -338,4 +340,13 @@ interface RemoteService {
      * not pass through Binder or TCP.
      */
     void openSharedFrameChannel(in ParcelFileDescriptor connection) = 78;
+
+    /** 注册预览会话并监控客户端死亡。 / Registers a preview session and watches client death. */
+    String openPreviewSession(IBinder token) = 79;
+
+    /** 有序投递带会话与手势标识的触摸事件。 / Sends ordered session-scoped gesture events. */
+    oneway void previewTouch(String session, long gesture, int action, int x, int y) = 80;
+
+    /** 关闭会话并丢弃其迟到事件。 / Closes a session and rejects its late events. */
+    oneway void closePreviewSession(String session) = 81;
 }
