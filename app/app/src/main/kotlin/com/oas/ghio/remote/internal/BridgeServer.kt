@@ -378,6 +378,17 @@ object BridgeServer {
         }
     }
 
+    /** 等待手动触摸释放的短预算，超时则礼貌跳过本次脚本触摸，不抛错也不打断业务。 */
+    private fun acquireScriptGesture(displayId: Int): Boolean {
+        val deadline = SystemClock.uptimeMillis() + 200L
+        while (true) {
+            if (InputControlUtils.beginScriptGesture(displayId)) return true
+            val remaining = deadline - SystemClock.uptimeMillis()
+            if (remaining <= 0) return false
+            Thread.sleep(minOf(20L, remaining))
+        }
+    }
+
     /**
      * 有界重试的 down：见 [DOWN_RETRY_BUDGET_MS] 注释。失败事件未投递无悬挂状态，可安全重试。
      *
@@ -390,7 +401,7 @@ object BridgeServer {
         var repinned = false
         while (true) {
             attempts++
-            if (InputControlUtils.down(x, y, 0, displayId)) {
+            if (InputControlUtils.scriptDown(x, y, 0, displayId)) {
                 if (attempts > 1) Ln.w("$TAG: touch down ok after $attempts attempts (window-register race absorbed)")
                 return true
             }
@@ -424,16 +435,25 @@ object BridgeServer {
                 reply(err("no active virtual display"))
                 return@withLock
             }
-            if (!downWithRetry(x, y, displayId)) {
-                reply(err("touch down failed (no touchable window on display $displayId within ${DOWN_RETRY_BUDGET_MS}ms)"))
+            if (!acquireScriptGesture(displayId)) {
+                Ln.w("$TAG: click skipped while manual touch active on display=$displayId")
+                reply(ok())
                 return@withLock
             }
-            Thread.sleep(CLICK_HOLD_MS)
-            if (!InputControlUtils.up(x, y, 0, displayId)) {
-                reply(err("touch up failed"))
-                return@withLock
+            try {
+                if (!downWithRetry(x, y, displayId)) {
+                    reply(err("touch down failed (no touchable window on display $displayId within ${DOWN_RETRY_BUDGET_MS}ms)"))
+                    return@withLock
+                }
+                Thread.sleep(CLICK_HOLD_MS)
+                if (!InputControlUtils.scriptUp(x, y, 0, displayId)) {
+                    reply(err("touch up failed"))
+                    return@withLock
+                }
+                reply(ok())
+            } finally {
+                InputControlUtils.endScriptGesture(displayId)
             }
-            reply(ok())
         }
     }
 
@@ -449,34 +469,43 @@ object BridgeServer {
                 reply(err("no active virtual display"))
                 return@withLock
             }
-            if (!downWithRetry(x1, y1, displayId)) {
-                reply(err("touch down failed (no touchable window on display $displayId within ${DOWN_RETRY_BUDGET_MS}ms)"))
+            if (!acquireScriptGesture(displayId)) {
+                Ln.w("$TAG: swipe skipped while manual touch active on display=$displayId")
+                reply(ok())
                 return@withLock
             }
-            val steps = (durationMs / SWIPE_STEP_MS).coerceAtLeast(1)
-            val startMs = SystemClock.uptimeMillis()
-            var lastX = x1
-            var lastY = y1
-            var moveFailed = false
-            for (i in 1..steps) {
-                val t = i.toDouble() / steps
-                lastX = (x1 + (x2 - x1) * t).roundToInt()
-                lastY = (y1 + (y2 - y1) * t).roundToInt()
-                // 绝对时间轴控节奏：单步注入耗时不吃后续预算，整体时长仍 ≈ duration
-                val sleepMs = startMs + durationMs * i / steps - SystemClock.uptimeMillis()
-                if (sleepMs > 0) Thread.sleep(sleepMs)
-                if (!InputControlUtils.move(lastX, lastY, 0, displayId)) {
-                    moveFailed = true
-                    break
+            try {
+                if (!downWithRetry(x1, y1, displayId)) {
+                    reply(err("touch down failed (no touchable window on display $displayId within ${DOWN_RETRY_BUDGET_MS}ms)"))
+                    return@withLock
                 }
+                val steps = (durationMs / SWIPE_STEP_MS).coerceAtLeast(1)
+                val startMs = SystemClock.uptimeMillis()
+                var lastX = x1
+                var lastY = y1
+                var moveFailed = false
+                for (i in 1..steps) {
+                    val t = i.toDouble() / steps
+                    lastX = (x1 + (x2 - x1) * t).roundToInt()
+                    lastY = (y1 + (y2 - y1) * t).roundToInt()
+                    // 绝对时间轴控节奏：单步注入耗时不吃后续预算，整体时长仍 ≈ duration
+                    val sleepMs = startMs + durationMs * i / steps - SystemClock.uptimeMillis()
+                    if (sleepMs > 0) Thread.sleep(sleepMs)
+                    if (!InputControlUtils.scriptMove(lastX, lastY, 0, displayId)) {
+                        moveFailed = true
+                        break
+                    }
+                }
+                // 失败也要抬手：悬着的 ACTION_DOWN 会劫持虚拟屏触摸输入直到 VD 重启
+                val upOk = InputControlUtils.scriptUp(lastX, lastY, 0, displayId)
+                if (moveFailed || !upOk) {
+                    reply(err("swipe injection failed"))
+                    return@withLock
+                }
+                reply(ok())
+            } finally {
+                InputControlUtils.endScriptGesture(displayId)
             }
-            // 失败也要抬手：悬着的 ACTION_DOWN 会劫持虚拟屏触摸输入直到 VD 重启
-            val upOk = InputControlUtils.up(lastX, lastY, 0, displayId)
-            if (moveFailed || !upOk) {
-                reply(err("swipe injection failed"))
-                return@withLock
-            }
-            reply(ok())
         }
     }
 

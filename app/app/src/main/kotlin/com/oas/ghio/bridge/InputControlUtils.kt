@@ -69,6 +69,89 @@ object InputControlUtils {
     /** 本次手势的按下时间（uptime ms）；0 表示无进行中手势 / Down time of the current gesture (uptime ms); 0 means no gesture in progress. */
     private var gestureDownTime = 0L
 
+    /** 脚本完整手势互斥标记：置位期间拒绝预览/原生输入插入同一触点槽 / Guards a full script gesture against interleaving preview/native events. */
+    private var scriptGestureActive = false
+
+    /** 最近一次非脚本（预览/原生）触摸事件时间，用于回收异常中断遗留的悬空触点 / Last non-script touch uptime for stale slot recovery. */
+    private var lastExternalTouchMs = 0L
+
+    private const val STALE_EXTERNAL_SLOT_MS = 5_000L
+
+    /**
+     * 申请脚本完整手势互斥权；若当前有预览/原生触点按下（且未超时悬空），返回 false。
+     */
+    @Synchronized
+    fun beginScriptGesture(displayId: Int): Boolean {
+        if (scriptGestureActive) return false
+        if (slots.isNotEmpty()) {
+            if (SystemClock.uptimeMillis() - lastExternalTouchMs < STALE_EXTERNAL_SLOT_MS) {
+                return false
+            }
+            Ln.w("$TAG: clearing stale external touch slot before script gesture display=$displayId")
+            injectCancel(displayId)
+        }
+        scriptGestureActive = true
+        return true
+    }
+
+    /** 释放脚本手势互斥权，若有未抬起触点则补发 CANCEL 清理。 */
+    @Synchronized
+    fun endScriptGesture(displayId: Int) {
+        if (!scriptGestureActive) return
+        try {
+            if (slots.isNotEmpty()) injectCancel(displayId)
+        } finally {
+            slots.clear()
+            gestureDownTime = 0
+            scriptGestureActive = false
+        }
+    }
+
+    @Synchronized
+    fun scriptDown(x: Int, y: Int, contact: Int, displayId: Int): Boolean {
+        if (!scriptGestureActive) return false
+        return injectStep(
+            TouchPointerSequence.plan(
+                TouchPointerSequence.Kind.Down,
+                ArrayList(slots),
+                contact,
+                x.toFloat(),
+                y.toFloat()
+            ),
+            displayId
+        )
+    }
+
+    @Synchronized
+    fun scriptMove(x: Int, y: Int, contact: Int, displayId: Int): Boolean {
+        if (!scriptGestureActive) return false
+        return injectStep(
+            TouchPointerSequence.plan(
+                TouchPointerSequence.Kind.Move,
+                ArrayList(slots),
+                contact,
+                x.toFloat(),
+                y.toFloat()
+            ),
+            displayId
+        )
+    }
+
+    @Synchronized
+    fun scriptUp(x: Int, y: Int, contact: Int, displayId: Int): Boolean {
+        if (!scriptGestureActive) return false
+        return injectStep(
+            TouchPointerSequence.plan(
+                TouchPointerSequence.Kind.Up,
+                ArrayList(slots),
+                contact,
+                x.toFloat(),
+                y.toFloat()
+            ),
+            displayId
+        )
+    }
+
     /**
      * 按当前触点集合构造多指 MotionEvent
      *
@@ -277,6 +360,8 @@ object InputControlUtils {
      */
     @Synchronized
     fun down(x: Int, y: Int, contact: Int, displayId: Int): Boolean {
+        if (scriptGestureActive) return false
+        lastExternalTouchMs = SystemClock.uptimeMillis()
         return injectStep(
             TouchPointerSequence.plan(
                 TouchPointerSequence.Kind.Down,
@@ -298,6 +383,8 @@ object InputControlUtils {
      */
     @Synchronized
     fun move(x: Int, y: Int, contact: Int, displayId: Int): Boolean {
+        if (scriptGestureActive) return false
+        lastExternalTouchMs = SystemClock.uptimeMillis()
         return injectStep(
             TouchPointerSequence.plan(
                 TouchPointerSequence.Kind.Move,
@@ -319,6 +406,8 @@ object InputControlUtils {
      */
     @Synchronized
     fun up(x: Int, y: Int, contact: Int, displayId: Int): Boolean {
+        if (scriptGestureActive) return false
+        lastExternalTouchMs = SystemClock.uptimeMillis()
         return injectStep(
             TouchPointerSequence.plan(
                 TouchPointerSequence.Kind.Up,
