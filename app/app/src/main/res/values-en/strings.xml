@@ -1199,6 +1199,7 @@
     <string name="settings_log_oas_desc">View OAS daily logs and error captures</string>
     <string name="settings_oas_restart">Restart OAS</string>
     <string name="settings_oas_restart_desc">Restarts the whole OAS Python process; the container stays up, but running tasks stop. Use it after deploy-config edits or hot updates.</string>
+    <string name="settings_web_console_commit">Web console commit</string>
     <string name="settings_web_console_update">Update web console</string>
     <string name="settings_web_console_update_desc">Downloads the latest web bundle from the OASX rolling release and swaps it into /gui (a dozen MB); refresh the browser afterwards, no restart needed.</string>
     <string name="settings_web_console_update_done">Web console updated; refresh your browser</string>

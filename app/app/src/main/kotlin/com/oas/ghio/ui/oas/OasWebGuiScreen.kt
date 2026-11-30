@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.OpenInBrowser
@@ -63,8 +64,16 @@ fun OasWebGuiScreen(
         title = "OASX 完整控制台",
         onBack = onBack,
         modifier = modifier,
+        collapsible = false,
         actions = {
-            IconButton(onClick = { webViewRef?.reload() }) {
+            IconButton(
+                onClick = {
+                    webViewRef?.apply {
+                        clearCache(true)
+                        reload()
+                    }
+                },
+            ) {
                 AppIcon(Icons.Outlined.Refresh, contentDescription = "刷新")
             }
             IconButton(onClick = { uriHandler.openUri(targetUrl) }) {
@@ -75,7 +84,8 @@ fun OasWebGuiScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(insets),
+                .padding(insets)
+                .imePadding(),
         ) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
@@ -92,8 +102,9 @@ fun OasWebGuiScreen(
                             useWideViewPort = true
                             loadWithOverviewMode = true
                             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                            cacheMode = WebSettings.LOAD_DEFAULT
+                            cacheMode = WebSettings.LOAD_NO_CACHE
                         }
+                        clearCache(true)
                         webViewClient = object : WebViewClient() {
                             override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
                                 super.doUpdateVisitedHistory(view, url, isReload)

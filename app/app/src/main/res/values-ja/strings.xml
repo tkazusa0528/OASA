@@ -1182,6 +1182,7 @@
     <string name="settings_log_oas_desc">查看 OAS 按天日志与错误现场</string>
     <string name="settings_oas_restart">重启 OAS</string>
     <string name="settings_oas_restart_desc">重启 OAS 的整个 Python 进程；容器不重建，正在运行的任务会停止。改完部署配置或热更后用它生效。</string>
+    <string name="settings_web_console_commit">Web コンソールのコミット</string>
     <string name="settings_web_console_update">更新网页控制台</string>
     <string name="settings_web_console_update_desc">从 OASX 的滚动发布下载最新网页包并替换 /gui，下载十几 MB，完成后浏览器刷新即生效，无需重启。</string>
     <string name="settings_web_console_update_done">网页控制台已更新，刷新浏览器即可</string>

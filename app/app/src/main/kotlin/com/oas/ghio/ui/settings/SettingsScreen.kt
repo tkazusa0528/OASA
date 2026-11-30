@@ -1516,7 +1516,20 @@ fun RuntimeSettingsPage(
         }
         val webUpdater: com.oas.ghio.oas.WebConsoleUpdater = koinInject()
         val webState by webUpdater.state.collectAsStateWithLifecycle()
+        val webVersion by produceState<com.oas.ghio.oas.WebConsoleVersion?>(null, provisionState, webState) {
+            value = withContext(AppDispatchers.IO) { webUpdater.installedVersion() }
+        }
         AppCard {
+            val webCommitLabel = webVersion?.commit?.take(12)?.let { sha ->
+                val branch = webVersion?.branch?.takeIf { it.isNotBlank() }
+                if (branch != null) "$branch @ $sha" else sha
+            } ?: webVersion?.builtAt?.takeIf { it.isNotBlank() }
+                ?: stringResource(R.string.settings_runtime_unknown)
+            AppInfoRow(
+                stringResource(R.string.settings_web_console_commit),
+                webCommitLabel,
+                icon = Icons.Outlined.Code,
+            )
             val webBusy = webState is com.oas.ghio.oas.WebConsoleUpdateState.Downloading ||
                 webState is com.oas.ghio.oas.WebConsoleUpdateState.Extracting
             Button(

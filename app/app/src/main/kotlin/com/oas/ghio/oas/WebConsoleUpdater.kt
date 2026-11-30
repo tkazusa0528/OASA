@@ -15,6 +15,14 @@ import timber.log.Timber
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipFile
+import org.json.JSONObject
+
+data class WebConsoleVersion(
+    val branch: String?,
+    val commit: String?,
+    val version: String?,
+    val builtAt: String?,
+)
 
 sealed interface WebConsoleUpdateState {
     data object Idle : WebConsoleUpdateState
@@ -41,6 +49,33 @@ class WebConsoleUpdater(
             settings.githubMirrorCustom.value,
         )
         return if (prefix.isEmpty()) OASX_WEB_URL else "$prefix$OASX_WEB_URL"
+    }
+
+    /**
+     * 读取容器内 `/gui/version.json`（及更新标记时间）的当前网页版本信息。请在 IO 线程调用。
+     */
+    fun installedVersion(): WebConsoleVersion? {
+        val webRoot = File(File(app.filesDir, "rootfs"), "opt/oas/module/server/web")
+        val versionFile = File(webRoot, "gui/version.json")
+        val markerFile = File(webRoot, "gui-update-marker.json")
+        val verJson = runCatching {
+            versionFile.takeIf { it.isFile }?.readText()?.let(::JSONObject)
+        }.getOrNull()
+        val markerJson = runCatching {
+            markerFile.takeIf { it.isFile }?.readText()?.let(::JSONObject)
+        }.getOrNull()
+        if (verJson == null && markerJson == null) return null
+        val branch = verJson?.optString("branch")?.takeIf { it.isNotBlank() }
+        val commit = verJson?.optString("commit")?.takeIf { it.isNotBlank() }
+        val version = verJson?.optString("version")?.takeIf { it.isNotBlank() }
+        val builtAt = verJson?.optString("built_at")?.takeIf { it.isNotBlank() }
+            ?: markerJson?.optString("asset_updated_at")?.takeIf { it.isNotBlank() }
+        return WebConsoleVersion(
+            branch = branch,
+            commit = commit,
+            version = version,
+            builtAt = builtAt,
+        )
     }
 
     suspend fun update() = mutex.withLock {
