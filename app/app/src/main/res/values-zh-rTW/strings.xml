@@ -1190,4 +1190,15 @@
     <string name="settings_web_console_update_extracting">正在替换网页目录…</string>
     <string name="settings_web_console_update_failed">更新失败：%1$s</string>
     <string name="runtime_arch_mismatch">執行架構不一致：裝置 %1$s，proot %2$s，loader %3$s，Python %4$s，容器 %5$s。已停止啟動並保留資料，請使用與裝置相符的安裝方式修復宿主。</string>
+    <string name="version_section_web">網頁控制台（OASX Web）</string>
+    <string name="version_web_current">目前網頁版本</string>
+    <string name="version_web_latest">遠端最新網頁</string>
+    <string name="version_web_branch">本機分支</string>
+    <string name="version_web_built_at">建置時間</string>
+    <string name="version_web_check">檢查網頁更新</string>
+    <string name="version_web_checking">正在檢查網頁更新…</string>
+    <string name="version_web_up_to_date">目前網頁已是最新版本</string>
+    <string name="version_web_available">發現可更新的網頁版本</string>
+    <string name="version_web_unchecked">尚未檢查網頁更新，檢查時會下載網頁套件讀取版本。</string>
+    <string name="version_web_check_failed">檢查失敗：%1$s</string>
 </resources>

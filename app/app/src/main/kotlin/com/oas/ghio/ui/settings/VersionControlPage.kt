@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Android
+import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Commit
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Source
@@ -34,6 +35,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.oas.ghio.AppDispatchers
 import com.oas.ghio.BuildConfig
 import com.oas.ghio.R
+import com.oas.ghio.oas.WebConsoleUpdater
+import com.oas.ghio.oas.WebConsoleUpdateState
+import com.oas.ghio.oas.WebConsoleVersion
 import com.oas.ghio.proot.AzurPilotRunController
 import com.oas.ghio.proot.HotUpdateCommit
 import com.oas.ghio.proot.HotUpdateHistoryState
@@ -119,11 +123,11 @@ internal fun AutoUpdateHourDialog(
 }
 
 /**
- * 版本与更新中心：集中展示 App APK、OAS 源码热更新、提交记录与 Runtime 运行环境的当前版本，
+ * 版本与更新中心：集中展示 App APK、OAS 源码、网页控制台与 Runtime 运行环境的当前版本，
  * 并提供手动检查与更新入口。
  *
  * Version & Update Center: displays current versions and manual update controls for the Android
- * APK, OAS source hot-update, commit history, and the Rootfs Runtime.
+ * APK, OAS source hot-update, web console, and the Rootfs Runtime.
  */
 @Composable
 fun VersionControlPage(
@@ -308,7 +312,10 @@ fun VersionControlPage(
             },
         )
 
-        // 4. Runtime 运行环境与下载源
+        // 4. 网页控制台沿用 App 版本卡片的展示和操作组件。
+        WebConsoleVersionCard(provisionState = provisionState)
+
+        // 5. Runtime 运行环境与下载源
         AppCard(title = stringResource(R.string.version_section_runtime)) {
             val installedVersion = runtimeCheck.installedVersion
             AppInfoRow(
@@ -840,6 +847,120 @@ private fun HotCommitRow(commit: HotUpdateCommit) {
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/**
+ * 网页控制台版本卡片，保留 Runtime 设置页原入口并共用更新状态。
+ *
+ * Web console version card sharing update state with the existing Runtime settings entry.
+ */
+@Composable
+private fun WebConsoleVersionCard(
+    provisionState: ProvisionState,
+    updater: WebConsoleUpdater = koinInject(),
+) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val state by updater.state.collectAsStateWithLifecycle()
+    val check by updater.checkState.collectAsStateWithLifecycle()
+    val installed by produceState<WebConsoleVersion?>(null, provisionState, state) {
+        value = withContext(AppDispatchers.IO) { updater.installedVersion() }
+    }
+    val downloading = state as? WebConsoleUpdateState.Downloading
+    val updating = downloading != null || state is WebConsoleUpdateState.Extracting
+    val busy = updating || check.checking
+    val unknown = stringResource(R.string.settings_runtime_unknown)
+    fun versionLabel(version: WebConsoleVersion?): String =
+        version?.commit?.take(12) ?: version?.version ?: version?.builtAt ?: unknown
+
+    AppCard(title = stringResource(R.string.version_section_web)) {
+        AppInfoRow(
+            label = stringResource(R.string.version_web_current),
+            value = versionLabel(installed),
+            icon = Icons.Outlined.Code,
+            copyable = installed?.commit != null,
+        )
+        AppInfoRow(
+            label = stringResource(R.string.version_web_latest),
+            value = versionLabel(check.latest),
+            icon = Icons.Outlined.SystemUpdate,
+            copyable = check.latest?.commit != null,
+        )
+        installed?.branch?.let { branch ->
+            AppInfoRow(
+                label = stringResource(R.string.version_web_branch),
+                value = branch,
+                icon = Icons.Outlined.Source,
+            )
+        }
+        installed?.builtAt?.let { builtAt ->
+            AppInfoRow(
+                label = stringResource(R.string.version_web_built_at),
+                value = builtAt,
+                icon = Icons.Outlined.Schedule,
+            )
+        }
+        val status = when {
+            check.checking -> stringResource(R.string.version_web_checking)
+            downloading != null -> stringResource(
+                R.string.settings_web_console_update_downloading,
+                Formatter.formatFileSize(context, downloading.doneBytes),
+            )
+            state is WebConsoleUpdateState.Extracting ->
+                stringResource(R.string.settings_web_console_update_extracting)
+            check.error != null -> stringResource(R.string.version_web_check_failed, check.error!!)
+            state is WebConsoleUpdateState.Failed -> stringResource(
+                R.string.settings_web_console_update_failed,
+                (state as WebConsoleUpdateState.Failed).reason,
+            )
+            check.checked && check.latest?.commit == installed?.commit ->
+                stringResource(R.string.version_web_up_to_date)
+            check.checked -> stringResource(R.string.version_web_available)
+            state is WebConsoleUpdateState.Done -> stringResource(R.string.settings_web_console_update_done)
+            else -> stringResource(R.string.version_web_unchecked)
+        }
+        Text(
+            text = status,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (check.error != null || state is WebConsoleUpdateState.Failed)
+                MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (updating || check.checking) {
+            if (downloading != null && downloading.totalBytes > 0L) {
+                LinearProgressIndicator(
+                    progress = { (downloading.doneBytes.toFloat() / downloading.totalBytes).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+        }
+        // 纵向排列避免长译文和大字体挤出手机屏幕。
+        Column(verticalArrangement = Arrangement.spacedBy(AppTokens.Spacing.sm)) {
+            OutlinedButton(
+                onClick = { scope.launch { updater.check() } },
+                enabled = !busy,
+            ) {
+                AppActionLabel(
+                    AppSymbol.Refresh,
+                    stringResource(R.string.version_web_check),
+                    busy = check.checking,
+                )
+            }
+            if (updating || (check.checked && check.latest?.commit != installed?.commit)) {
+                Button(
+                    onClick = { scope.launch { updater.update() } },
+                    enabled = !busy,
+                ) {
+                    AppActionLabel(
+                        AppSymbol.Download,
+                        stringResource(R.string.settings_web_console_update),
+                        busy = updating,
+                    )
+                }
+            }
         }
     }
 }

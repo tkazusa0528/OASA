@@ -1207,4 +1207,15 @@
     <string name="settings_web_console_update_extracting">Replacing web directory…</string>
     <string name="settings_web_console_update_failed">Update failed: %1$s</string>
     <string name="runtime_arch_mismatch">Runtime architecture mismatch: device %1$s, proot %2$s, loader %3$s, Python %4$s, rootfs %5$s. Startup stopped; data preserved. Repair the host using installation options matching the device.</string>
+    <string name="version_section_web">Web console (OASX Web)</string>
+    <string name="version_web_current">Current web version</string>
+    <string name="version_web_latest">Latest published web version</string>
+    <string name="version_web_branch">Local branch</string>
+    <string name="version_web_built_at">Build time</string>
+    <string name="version_web_check">Check web updates</string>
+    <string name="version_web_checking">Checking web updates…</string>
+    <string name="version_web_up_to_date">The web console is up to date</string>
+    <string name="version_web_available">A different web version is available</string>
+    <string name="version_web_unchecked">Not checked yet. Checking downloads the web bundle to read its version.</string>
+    <string name="version_web_check_failed">Check failed: %1$s</string>
 </resources>

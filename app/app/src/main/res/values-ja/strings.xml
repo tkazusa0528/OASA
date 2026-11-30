@@ -1190,4 +1190,15 @@
     <string name="settings_web_console_update_extracting">正在替换网页目录…</string>
     <string name="settings_web_console_update_failed">更新失败：%1$s</string>
     <string name="runtime_arch_mismatch">実行アーキテクチャが一致しません：端末 %1$s、proot %2$s、loader %3$s、Python %4$s、コンテナ %5$s。起動を停止し、データを保持しました。端末に適合するインストール方法でホストを修復してください。</string>
+    <string name="version_section_web">ウェブコンソール（OASX Web）</string>
+    <string name="version_web_current">現在のウェブバージョン</string>
+    <string name="version_web_latest">公開済みの最新ウェブバージョン</string>
+    <string name="version_web_branch">ローカルブランチ</string>
+    <string name="version_web_built_at">ビルド日時</string>
+    <string name="version_web_check">ウェブ更新を確認</string>
+    <string name="version_web_checking">ウェブ更新を確認中…</string>
+    <string name="version_web_up_to_date">ウェブコンソールは最新です</string>
+    <string name="version_web_available">更新可能なウェブバージョンがあります</string>
+    <string name="version_web_unchecked">未確認です。確認時にウェブパッケージをダウンロードしてバージョンを読み取ります。</string>
+    <string name="version_web_check_failed">確認失敗：%1$s</string>
 </resources>
