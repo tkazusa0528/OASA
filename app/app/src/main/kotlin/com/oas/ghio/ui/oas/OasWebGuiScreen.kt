@@ -1,11 +1,13 @@
 package com.oas.ghio.ui.oas
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -102,9 +104,12 @@ fun OasWebGuiScreen(
                             useWideViewPort = true
                             loadWithOverviewMode = true
                             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                            cacheMode = WebSettings.LOAD_NO_CACHE
+                            // 默认保留 Chromium HTTP 与 V8 字节码缓存；由后端 ETag + 版本签名控制失效，避免每次冷启动重编译 4MB JS。
+                            cacheMode = WebSettings.LOAD_DEFAULT
                         }
-                        clearCache(true)
+                        if (consumeWebBundleChanged(ctx)) {
+                            clearCache(true)
+                        }
                         webViewClient = object : WebViewClient() {
                             override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
                                 super.doUpdateVisitedHistory(view, url, isReload)
@@ -131,4 +136,31 @@ fun OasWebGuiScreen(
             }
         }
     }
+}
+
+private const val WEB_GUI_PREFS = "oas_web_gui"
+private const val KEY_WEB_BUNDLE_SIGNATURE = "bundle_signature"
+
+/**
+ * 检查容器内 `/gui/version.json`（及更新标记）是否发生变化；仅在网页控制台刚更新过时返回 true 触发清缓存。
+ */
+private fun consumeWebBundleChanged(context: Context): Boolean {
+    val webRoot = File(File(context.filesDir, "rootfs"), "opt/oas/module/server/web")
+    val versionFile = File(webRoot, "gui/version.json")
+    val markerFile = File(webRoot, "gui-update-marker.json")
+    val signature = buildString {
+        if (versionFile.isFile) {
+            append(versionFile.lastModified()).append(':').append(versionFile.length())
+        }
+        append('|')
+        if (markerFile.isFile) {
+            append(markerFile.lastModified()).append(':').append(markerFile.length())
+        }
+    }
+    if (signature == "|") return false
+    val prefs = context.getSharedPreferences(WEB_GUI_PREFS, Context.MODE_PRIVATE)
+    val previous = prefs.getString(KEY_WEB_BUNDLE_SIGNATURE, null)
+    if (previous == signature) return false
+    prefs.edit().putString(KEY_WEB_BUNDLE_SIGNATURE, signature).apply()
+    return previous != null
 }

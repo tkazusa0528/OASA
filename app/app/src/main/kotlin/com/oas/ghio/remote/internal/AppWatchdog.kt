@@ -113,6 +113,10 @@ object AppWatchdog {
     @Volatile
     var targetPackage: String? = null
         private set
+
+    // 由桥接显式登记的游戏包名；一旦锁定，禁止被虚拟屏上临时拉起的第三方应用（如微信分享页）覆盖。
+    @Volatile
+    private var lockedTargetPackage: String? = null
     private var driftFirstSeenMs = 0L
     private var driftRepinAttempts = 0
     private var driftNotified = false
@@ -134,6 +138,7 @@ object AppWatchdog {
     fun startWatching() {
         stopWatching()
         targetPackage = null
+        lockedTargetPackage = null
         driftFirstSeenMs = 0L
         driftRepinAttempts = 0
         driftNotified = false
@@ -169,14 +174,16 @@ object AppWatchdog {
      */
     fun registerTarget(pkg: String) {
         if (pkg.isBlank()) return
-        if (targetPackage != pkg) {
-            Ln.i("AppWatchdog: target registered from bridge: $pkg")
+        val normalized = ActivityUtils.packageNameOf(pkg)
+        lockedTargetPackage = normalized
+        if (targetPackage != normalized) {
+            Ln.i("AppWatchdog: target registered from bridge: $normalized")
             lastFrameCount = 0L
             stallTicks = 0
             kickCooldownTicks = 0
             stallKickAttempts = 0
         }
-        targetPackage = pkg
+        targetPackage = normalized
         driftFirstSeenMs = 0L
         driftRepinAttempts = 0
         driftNotified = false
@@ -193,8 +200,19 @@ object AppWatchdog {
             _state.value = STATE_IDLE
             return
         }
+        val locked = lockedTargetPackage
         val top = runCatching { ActivityUtils.getTopPackageOnDisplay(displayId) }.getOrNull()
         if (top != null) {
+            // 若已锁定游戏目标，虚拟屏顶层临时出现第三方应用（如微信朋友圈分享）时绝不篡改目标包名，
+            // 也绝不对第三方应用执行帧停滞 kick，防止反向把用户主屏应用抢进虚拟屏。
+            if (locked != null && top != locked) {
+                Ln.d("AppWatchdog: ignoring non-target top package $top on display $displayId (locked=$locked)")
+                lastFrameCount = 0L
+                stallTicks = 0
+                kickCooldownTicks = 0
+                stallKickAttempts = 0
+                return
+            }
             // 目标换人时重置帧停滞预算；同一目标跨拍连续盯防不重置
             if (top != targetPackage) {
                 lastFrameCount = 0L
@@ -203,12 +221,12 @@ object AppWatchdog {
                 stallKickAttempts = 0
             }
             if (targetPackage == null) Ln.i("AppWatchdog: target acquired: $top")
-            targetPackage = top
+            targetPackage = locked ?: top
             driftFirstSeenMs = 0L
             driftRepinAttempts = 0
             driftNotified = false
             diedNotified = false
-            val stalled = checkFrameStall(top, displayId)
+            val stalled = checkFrameStall(targetPackage!!, displayId)
             _state.value = if (stalled) STATE_FRAME_STALLED else STATE_WATCHING
             return
         }

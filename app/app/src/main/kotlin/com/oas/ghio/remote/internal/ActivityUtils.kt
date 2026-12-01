@@ -420,7 +420,8 @@ object ActivityUtils {
                 TaskOnDisplay(
                     taskId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) task.taskId else task.id,
                     displayId = getTaskDisplayId(task),
-                    topPackage = task.topActivity?.packageName
+                    topPackage = task.topActivity?.packageName,
+                    basePackage = task.baseActivity?.packageName,
                 )
             }
         }.onFailure { Ln.w("snapshotRunningTasks: failed", it) }.getOrNull()
@@ -430,7 +431,8 @@ object ActivityUtils {
     data class TaskOnDisplay(
         val taskId: Int,
         val displayId: Int,
-        val topPackage: String?
+        val topPackage: String?,
+        val basePackage: String? = null,
     )
 
     /** 隐藏 API 搬任务，失败再试 am 命令 / Moves the task via the hidden API, falling back to the am command */

@@ -207,8 +207,14 @@ object SdkTaskRepatriator {
         val gameRunningAnywhere = target != null && tasks.any { it.topPackage == target }
         for (task in onPrimary) {
             val pkg = task.topPackage
+            val basePkg = task.basePackage
             val prev = seen.put(task.taskId, pkg)
             val isTargetGame = target != null && pkg == target
+            // 根任务属于用户主屏常规应用（如微信调起小米相册/权限弹窗使 topPackage 变化）时绝不连根搬走。
+            if (!isTargetGame && basePkg != null && target != null && basePkg != target && !isChannelSdkPackage(basePkg)) {
+                Ln.d("SdkTaskRepatriator: task ${task.taskId} (base=$basePkg, top=$pkg) belongs to user app, ignored")
+                continue
+            }
             // 目标游戏本体绝不应留在主屏（例如阴阳师 tag0 -> Client 二段跳落回主屏时，虚拟屏此刻恰好为 0 任务）
             val appeared = isTargetGame || prev == null || (pkg != null && pkg != prev) || task.taskId in movedCount
             if (!appeared) continue
@@ -260,6 +266,28 @@ object SdkTaskRepatriator {
         if (target == null) return false // 游戏还没经桥启动过，不存在 SDK 弹页，一律不碰
         if (pkg == BuildConfig.APPLICATION_ID) return false // 宿主 App 自己 / the host app itself
         if (pkg in homePackages) return false // 桌面 / the launcher
-        return pkg == target || SDK_PACKAGE_PREFIXES.any { pkg.startsWith(it) }
+        if (pkg == target) return true
+        // 官服（如 com.netease.onmyoji）不依赖厂商渠道 SDK 登录框，禁止跨包通配抓取小米相册/系统组件或 B 站。
+        if (!isChannelGamePackage(target)) return false
+        return isChannelSdkPackage(pkg)
+    }
+
+    private fun isChannelSdkPackage(pkg: String): Boolean =
+        SDK_PACKAGE_PREFIXES.any { pkg.startsWith(it) }
+
+    /** 仅当目标游戏本身带渠道后缀或属渠道包时，才允许搬移对应的跨包渠道 SDK 弹窗。 */
+    private fun isChannelGamePackage(target: String): Boolean {
+        val lower = target.lowercase()
+        return lower.endsWith(".vivo") ||
+            lower.endsWith(".oppo") ||
+            lower.endsWith(".nearme.gamecenter") ||
+            lower.endsWith(".mi") ||
+            lower.endsWith(".huawei") ||
+            lower.endsWith(".honor") ||
+            lower.endsWith(".mz") ||
+            lower.endsWith(".bilibili") ||
+            lower.endsWith(".m4399") ||
+            lower.endsWith(".uc") ||
+            lower.startsWith("com.bilibili.")
     }
 }

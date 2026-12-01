@@ -67,6 +67,7 @@ class RemoteServiceImpl : RemoteService.Stub() {
 
     private val appPid = AtomicInteger(0)
     private val destroyed = AtomicBoolean(false)
+    private val cleanedUp = AtomicBoolean(false)
 
     init {
         RemoteBootTrace.mark("CTOR_START")
@@ -75,9 +76,10 @@ class RemoteServiceImpl : RemoteService.Stub() {
         // 导出（搬屏盯防、看门狗、启动校验的行为因此可在用户日志包里直接核对）
         runCatching { Ln.initFileSink(RemoteBootTrace.debugDir) }
         runCatching { BridgeServer.start() }.onFailure { Ln.e("$TAG: BridgeServer start failed", it) }
-        // 非 destroy 路径退出（进程被杀等）时兜底撤残留：主屏强改尺寸、桥服务、电源状态
+        // 非 destroy 路径退出（进程被杀等）时兜底撤残留：主屏强改尺寸、桥服务、电源状态；
+        // 若已由 destroy() 触发清理则直接跳过，防止与 displayLifecycleLock 互锁。
         Runtime.getRuntime().addShutdownHook(
-            Thread { runCatching(::cleanup) }.apply { name = "remote-shutdown-hook" }
+            Thread { if (!destroyed.get()) runCatching(::cleanup) }.apply { name = "remote-shutdown-hook" }
         )
         startHeartbeatWatchdog()
         RemoteBootTrace.mark("CTOR_DONE")
@@ -86,22 +88,26 @@ class RemoteServiceImpl : RemoteService.Stub() {
     /**
      * 停掉一切并让特权进程退出；幂等，binder 侧与心跳看门狗都会调
      *
-     * 先撤看门狗与触摸回调再走 [cleanup]，最后 exitProcess(0) 直接杀进程——
-     * 本方法不会正常返回。
-     *
-     * Tears everything down and exits the privileged process; idempotent, called from both the
-     * binder side and the heartbeat watchdog.
-     *
-     * Stops the watchdog and the touch callback before [cleanup], then kills the process via
-     * exitProcess(0) — this method never returns normally.
+     * 先挂定时强退兜底，再撤看门狗与触摸回调并走 [cleanup]，最后直接 killProcess
+     * 避免卡死在 JVM ShutdownHook 锁或 native 释放等待上，杜绝孤儿进程与 dmabuf 泄漏。
      */
     override fun destroy() {
         if (!destroyed.compareAndSet(false, true)) return
         Ln.i("$TAG: destroy()")
+        // 兜底强退：即使底层 Surface/ImageReader 释放阻塞，3 秒后也必须强制结束进程释放内核资源。
+        Thread {
+            runCatching { Thread.sleep(FORCE_EXIT_TIMEOUT_MS) }
+            Process.killProcess(Process.myPid())
+            Runtime.getRuntime().halt(0)
+        }.apply {
+            name = "remote-force-exit"
+            isDaemon = true
+        }.start()
         AppWatchdog.stopWatching()
         InputControlUtils.setTouchCallback(null)
         cleanup()
-        exitProcess(0)
+        Process.killProcess(Process.myPid())
+        Runtime.getRuntime().halt(0)
     }
 
     /** 同 [destroy] / Alias of [destroy] */
@@ -410,8 +416,10 @@ class RemoteServiceImpl : RemoteService.Stub() {
      * says a size change was applied.
      */
     private fun cleanup() {
+        if (!cleanedUp.compareAndSet(false, true)) return
         step("sdk task repatriator") { SdkTaskRepatriator.stop() }
         step("bridge server") { BridgeServer.stop() }
+        step("preview surface") { if (NativeBridgeLib.LOADED) NativeBridgeLib.setPreviewSurface(null) }
         step("screen size") { ScreenManager.destroy() }
         step("power") { PowerController.destroy() }
         step("virtual display") { VirtualDisplayManager.stop() }
@@ -457,5 +465,8 @@ class RemoteServiceImpl : RemoteService.Stub() {
 
         /** 心跳探测周期 / Heartbeat poll period */
         const val HEARTBEAT_INTERVAL_MS = 5_000L
+
+        /** 清理阻塞时的进程强退兜底上限 / Hard process-exit fallback timeout if cleanup stalls */
+        const val FORCE_EXIT_TIMEOUT_MS = 3_000L
     }
 }

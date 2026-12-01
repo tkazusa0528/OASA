@@ -205,7 +205,7 @@ object BridgeServer {
 
     private fun serveClient(socket: Socket, clientNo: Int) {
         val conn = Conn(socket)
-        Ln.i("$TAG: client #$clientNo connected from ${socket.remoteSocketAddress}")
+        Ln.v("$TAG: client #$clientNo connected from ${socket.remoteSocketAddress}")
         try {
             while (true) {
                 val line = conn.readLine() ?: break
@@ -233,7 +233,7 @@ object BridgeServer {
             // 特权进程里线程未捕获异常（含隐藏 API 反射抛出的 AssertionError / LinkageError）会杀整个进程
             Ln.e("$TAG: client #$clientNo unexpected error", e)
         } finally {
-            Ln.i("$TAG: client #$clientNo disconnected")
+            Ln.v("$TAG: client #$clientNo disconnected")
             conn.close()
         }
     }

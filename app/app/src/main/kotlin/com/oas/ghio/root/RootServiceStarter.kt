@@ -4,6 +4,7 @@ import android.os.Binder
 import android.os.IBinder
 import android.os.Looper
 import android.os.Parcel
+import android.os.Process
 
 import com.oas.ghio.RemoteService
 import com.oas.ghio.third.Ln
@@ -107,9 +108,20 @@ object RootServiceStarter {
         try {
             val recipient = IBinder.DeathRecipient {
                 Ln.i(TAG + ": app process died, destroying root service")
+                // 避免与 RemoteServiceImpl.destroy() 并发进入 System.exit(0) 导致 ShutdownHook 死锁，
+                // 触发销毁后给清理留出短暂窗口再强制结束本进程。
+                Thread {
+                    runCatching { Thread.sleep(3_500L) }
+                    Process.killProcess(Process.myPid())
+                    Runtime.getRuntime().halt(0)
+                }.apply {
+                    name = "root-death-force-exit"
+                    isDaemon = true
+                }.start()
                 destroyService(createdService.service)
                 Ln.i(TAG + ": root service destroy signal sent, exiting")
-                System.exit(0)
+                Process.killProcess(Process.myPid())
+                Runtime.getRuntime().halt(0)
             }
             val lifecycleBinder = result.lifecycleBinder
             lifecycleBinder.linkToDeath(recipient, 0)
