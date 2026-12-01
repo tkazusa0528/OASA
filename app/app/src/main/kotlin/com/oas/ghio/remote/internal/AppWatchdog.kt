@@ -203,9 +203,14 @@ object AppWatchdog {
         val locked = lockedTargetPackage
         val top = runCatching { ActivityUtils.getTopPackageOnDisplay(displayId) }.getOrNull()
         if (top != null) {
-            // 若已锁定游戏目标，虚拟屏顶层临时出现第三方应用（如微信朋友圈分享）时绝不篡改目标包名，
-            // 也绝不对第三方应用执行帧停滞 kick，防止反向把用户主屏应用抢进虚拟屏。
-            if (locked != null && top != locked) {
+            // 仅盯防已登记的游戏目标（或阴阳师包名）；虚拟屏上临时出现的微信等第三方应用一律忽略，
+            // 绝不篡改 targetPackage，更不对其执行 kick 或 repin。
+            val isAllowedTarget = if (locked != null) {
+                top == locked
+            } else {
+                isOnmyojiPackage(top)
+            }
+            if (!isAllowedTarget) {
                 Ln.d("AppWatchdog: ignoring non-target top package $top on display $displayId (locked=$locked)")
                 lastFrameCount = 0L
                 stallTicks = 0
@@ -361,6 +366,10 @@ object AppWatchdog {
         runCatching { ActivityUtils.startActivity(intent, displayId) }
             .onFailure { Ln.w("AppWatchdog: kick $plainPkg failed: ${it.message}") }
     }
+
+    /** 未显式登记目标前仅自动认领阴阳师包名，防止误将微信等第三方应用当成监控目标。 */
+    private fun isOnmyojiPackage(pkg: String): Boolean =
+        pkg.startsWith("com.netease.onmyoji") || pkg.startsWith("com.netease.yys")
 
     /** 进程在 / process alive */
     private const val ALIVE_YES = 0

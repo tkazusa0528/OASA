@@ -204,23 +204,14 @@ object SdkTaskRepatriator {
         }
 
         val target = ActivityUtils.lastLaunchedPackage
-        val gameRunningAnywhere = target != null && tasks.any { it.topPackage == target }
+        if (target == null) return
         for (task in onPrimary) {
             val pkg = task.topPackage
             val basePkg = task.basePackage
-            val prev = seen.put(task.taskId, pkg)
-            val isTargetGame = target != null && pkg == target
-            // 根任务属于用户主屏常规应用（如微信调起小米相册/权限弹窗使 topPackage 变化）时绝不连根搬走。
-            if (!isTargetGame && basePkg != null && target != null && basePkg != target && !isChannelSdkPackage(basePkg)) {
-                Ln.d("SdkTaskRepatriator: task ${task.taskId} (base=$basePkg, top=$pkg) belongs to user app, ignored")
-                continue
-            }
-            // 目标游戏本体绝不应留在主屏（例如阴阳师 tag0 -> Client 二段跳落回主屏时，虚拟屏此刻恰好为 0 任务）
-            val appeared = isTargetGame || prev == null || (pkg != null && pkg != prev) || task.taskId in movedCount
-            if (!appeared) continue
-            val allowed = if (isTargetGame) true else (gameRunningAnywhere && pkg != null && qualifies(pkg, target))
-            if (pkg == null || !allowed) {
-                Ln.d("SdkTaskRepatriator: task ${task.taskId} ($pkg) on the primary display, ignored")
+            seen.put(task.taskId, pkg)
+            // 严格仅搬移目标游戏（阴阳师）本体任务，绝不触碰微信、小米系统组件或任何其他第三方应用。
+            val isTargetGame = pkg == target && (basePkg == null || basePkg == target)
+            if (!isTargetGame) {
                 continue
             }
             val attempts = movedCount.getOrDefault(task.taskId, 0)
