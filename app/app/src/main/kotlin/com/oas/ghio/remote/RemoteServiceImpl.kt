@@ -1,5 +1,6 @@
 package com.oas.ghio.remote
 
+import com.oas.ghio.BuildConfig
 import com.oas.ghio.IRunnerCallback
 import com.oas.ghio.ITouchEventCallback
 import com.oas.ghio.RemoteService
@@ -448,7 +449,7 @@ class RemoteServiceImpl : RemoteService.Stub() {
                 }
                 val pid = appPid.get()
                 if (pid <= 0) continue
-                if (!File("/proc/$pid").exists()) {
+                if (!isHostProcessAlive(pid)) {
                     Ln.w("$TAG: app process (pid=$pid) gone, destroying remote service")
                     destroy()
                     return@Thread
@@ -458,6 +459,17 @@ class RemoteServiceImpl : RemoteService.Stub() {
             name = "remote-heartbeat-watchdog"
             isDaemon = true
         }.start()
+    }
+
+    /** 校验目标 PID 仍存在且 cmdline 归属本宿主包名，防止长周期运行后 PID 回绕复用造成误判。 */
+    private fun isHostProcessAlive(pid: Int): Boolean {
+        val procDir = File("/proc/$pid")
+        if (!procDir.exists()) return false
+        val cmdline = runCatching {
+            File(procDir, "cmdline").readText().replace('\u0000', ' ').trim()
+        }.getOrNull()
+        if (cmdline.isNullOrEmpty()) return true
+        return cmdline.contains(BuildConfig.APPLICATION_ID)
     }
 
     private companion object {

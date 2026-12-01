@@ -135,10 +135,11 @@ object EmbeddedAdbServiceConnector : RemoteServiceConnectorBackend {
         val launcher = File(context.applicationInfo.nativeLibraryDir, "liblauncher.so")
         check(launcher.exists()) { "Shell launcher missing" }
         val log = File(AppPaths.DEBUG_DIR.apply { mkdirs() }, "embedded_adb_launch.log")
+        val processName = "${context.packageName}:adb_service"
         val args = listOf(
             launcher.absolutePath,
             "--apk=${context.applicationInfo.sourceDir}",
-            "--process-name=${context.packageName}:adb_service",
+            "--process-name=$processName",
             "--starter-class=${ShellServiceStarter::class.java.name}",
             "--token=$token",
             "--package=${context.packageName}",
@@ -147,7 +148,12 @@ object EmbeddedAdbServiceConnector : RemoteServiceConnectorBackend {
             "--log-file=${log.absolutePath}",
             "--daemonize",
         )
-        return args.joinToString(" ") { "'${it.replace("'", "'\"'\"'")}'" } +
+        val quotedProcessName = "'${processName.replace("'", "'\"'\"'")}'"
+        // 启动新特权进程前先两段式清扫同包残留孤儿（先 TERM 给 300ms 优雅退出，再 KILL 强清），确保单实例零 dmabuf 泄漏。
+        val cleanupOld = "pids=\$(pidof $quotedProcessName 2>/dev/null); " +
+            "if [ -n \"\$pids\" ]; then kill -TERM \$pids 2>/dev/null || true; sleep 0.3; kill -9 \$pids 2>/dev/null || true; fi; "
+        return cleanupOld +
+            args.joinToString(" ") { "'${it.replace("'", "'\"'\"'")}'" } +
             " && printf 'AZURPILOT_STARTED'"
     }
 
