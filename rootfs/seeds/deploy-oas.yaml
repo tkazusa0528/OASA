@@ -3,7 +3,7 @@
 # deploy.yaml 同步逻辑追加出非法缩进（2026-11-19 真机事故，Mi 10 Pro 启动不了）。
 Deploy:
   Git:
-    Repository: https://github.com/tkazusa0528/OnmyojiAutoScript.git
+    Repository: https://github.com/tkazusa0528/OnmyojiAutoScript-Android.git
     Branch: self
     GitExecutable: /usr/bin/git
     AutoUpdate: true

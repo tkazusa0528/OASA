@@ -672,8 +672,8 @@ internal fun OasHotUpdateCard(
 
         var repoDraft by remember(hot?.repo) {
             mutableStateOf(
-                hot?.repo?.ifBlank { "https://github.com/tkazusa0528/OnmyojiAutoScript" }
-                    ?: "https://github.com/tkazusa0528/OnmyojiAutoScript"
+                hot?.repo?.ifBlank { "https://github.com/tkazusa0528/OnmyojiAutoScript-Android" }
+                    ?: "https://github.com/tkazusa0528/OnmyojiAutoScript-Android"
             )
         }
         var branchDraft by remember(hot?.branch) {

@@ -1478,7 +1478,7 @@ fun RuntimeSettingsPage(
                 }
             }
             var repoDraft by remember(hot?.repo) {
-                mutableStateOf(hot?.repo?.ifBlank { "https://github.com/tkazusa0528/OnmyojiAutoScript" } ?: "https://github.com/tkazusa0528/OnmyojiAutoScript")
+                mutableStateOf(hot?.repo?.ifBlank { "https://github.com/tkazusa0528/OnmyojiAutoScript-Android" } ?: "https://github.com/tkazusa0528/OnmyojiAutoScript-Android")
             }
             var branchDraft by remember(hot?.branch) {
                 mutableStateOf(hot?.branch?.ifBlank { "self" } ?: "self")

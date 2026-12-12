@@ -21,7 +21,7 @@ on:
       oas_repo:
         description: OAS Python repository URL (used in full mode)
         required: false
-        default: https://github.com/tkazusa0528/OnmyojiAutoScript.git
+        default: https://github.com/tkazusa0528/OnmyojiAutoScript-Android.git
         type: string
       oas_branch:
         description: OAS branch name (used in full mode)
@@ -74,7 +74,7 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          oas_repo="${INPUT_OAS_REPO:-https://github.com/tkazusa0528/OnmyojiAutoScript.git}"
+          oas_repo="${INPUT_OAS_REPO:-https://github.com/tkazusa0528/OnmyojiAutoScript-Android.git}"
           oas_branch="${INPUT_OAS_BRANCH:-self}"
           oas_ref="${INPUT_OAS_REF:-}"
           publish_release="${INPUT_PUBLISH:-true}"
