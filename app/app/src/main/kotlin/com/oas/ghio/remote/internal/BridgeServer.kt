@@ -23,7 +23,9 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.thread
 import kotlin.concurrent.withLock
+import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.random.Random
 
 /**
  * 特权进程内的本地设备桥服务。
@@ -480,14 +482,41 @@ object BridgeServer {
                     return@withLock
                 }
                 val steps = (durationMs / SWIPE_STEP_MS).coerceAtLeast(1)
+                val dx = (x2 - x1).toDouble()
+                val dy = (y2 - y1).toDouble()
+                val dist = hypot(dx, dy)
+                val useCurve = dist >= 8.0 && steps >= 2
+                // 二次贝塞尔控制点：法向偏移距离的 6%~16%（封顶 48px），避开机械直线轨迹。
+                val ctrlX: Double
+                val ctrlY: Double
+                if (useCurve) {
+                    val nx = -dy / dist
+                    val ny = dx / dist
+                    val sign = if (Random.nextBoolean()) 1.0 else -1.0
+                    val offset = (dist * Random.nextDouble(0.06, 0.16)).coerceAtMost(48.0) * sign
+                    ctrlX = (x1 + x2) / 2.0 + nx * offset
+                    ctrlY = (y1 + y2) / 2.0 + ny * offset
+                } else {
+                    ctrlX = (x1 + x2) / 2.0
+                    ctrlY = (y1 + y2) / 2.0
+                }
                 val startMs = SystemClock.uptimeMillis()
                 var lastX = x1
                 var lastY = y1
                 var moveFailed = false
                 for (i in 1..steps) {
                     val t = i.toDouble() / steps
-                    lastX = (x1 + (x2 - x1) * t).roundToInt()
-                    lastY = (y1 + (y2 - y1) * t).roundToInt()
+                    val u = if (useCurve) t * t * (3.0 - 2.0 * t) else t
+                    if (useCurve && i < steps) {
+                        val inv = 1.0 - u
+                        val px = inv * inv * x1 + 2.0 * inv * u * ctrlX + u * u * x2
+                        val py = inv * inv * y1 + 2.0 * inv * u * ctrlY + u * u * y2
+                        lastX = (px + Random.nextInt(-1, 2)).roundToInt()
+                        lastY = (py + Random.nextInt(-1, 2)).roundToInt()
+                    } else {
+                        lastX = (x1 + dx * u).roundToInt()
+                        lastY = (y1 + dy * u).roundToInt()
+                    }
                     // 绝对时间轴控节奏：单步注入耗时不吃后续预算，整体时长仍 ≈ duration
                     val sleepMs = startMs + durationMs * i / steps - SystemClock.uptimeMillis()
                     if (sleepMs > 0) Thread.sleep(sleepMs)

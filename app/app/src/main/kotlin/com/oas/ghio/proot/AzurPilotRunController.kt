@@ -100,7 +100,7 @@ data class AzurPilotRunState(
         const val DEFAULT_CONFIG = "oas"
 
         /** wrapper /tool/start 认识的工具名：半自动点击、活动剧情 / Tool names /tool/start understands: semi-auto click and event story. */
-        const val TOOL_SEMI_AUTO = "daemon"
+        const val TOOL_SEMI_AUTO = "semi_auto"
         const val TOOL_EVENT_STORY = "event_story"
     }
 }
